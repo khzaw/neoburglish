@@ -11,6 +11,8 @@ use std::{env, error::Error, fs, path::Path};
 const MIN_WORD: u64 = 3;
 const MIN_PAIR: u64 = 5;
 const MIN_SYLLABLE: u64 = 5;
+/// Words with a customary spelling are common even if the counts miss them.
+const MIN_CUSTOMARY: u64 = 500;
 
 fn is_word(s: &str) -> bool {
     !s.is_empty()
@@ -97,7 +99,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     for w in custom_words {
         let n = keep.entry(w.clone()).or_insert(1);
-        *n = (*n).max(20);
+        *n = (*n).max(MIN_CUSTOMARY);
     }
 
     let ids: HashMap<&String, u32> = keep.keys().zip(0..).collect();

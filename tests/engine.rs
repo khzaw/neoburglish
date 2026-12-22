@@ -1,0 +1,169 @@
+//! End-to-end behaviour on a tiny hand-made model, so no download is needed.
+
+use neoburglish::{Engine, Model, Options, model::Word, normalize::normalize, spelling};
+
+fn model() -> Model {
+    let counts: &[(&str, f32, &[&str])] = &[
+        ("ok", -8.0, &[]),
+        ("ကောင်း", -5.0, &[]),
+        ("ကျပ်", -8.0, &[]),
+        ("ကျောင်း", -7.0, &[]),
+        ("ချက်", -7.0, &[]),
+        ("နေ", -4.0, &[]),
+        ("ပါ", -3.5, &[]),
+        ("ဘုရား", -8.0, &["hpa-", "ja:"]),
+        ("မင်း", -6.0, &[]),
+        ("မင်္ဂလာ", -7.0, &[]),
+        ("လာ", -5.0, &[]),
+        ("လား", -5.5, &[]),
+        ("သား", -7.0, &[]),
+    ];
+    let words: Vec<Word> = counts
+        .iter()
+        .map(|(t, p, s)| Word {
+            text: normalize(t),
+            logp: *p,
+            sound: s.iter().map(|x| x.to_string()).collect(),
+        })
+        .collect();
+    let id = |t: &str| words.iter().position(|w| w.text == normalize(t)).unwrap() as u32;
+    let mut pairs = vec![
+        (id("ကောင်း"), id("လား"), -1.5),
+        (id("နေ"), id("ကောင်း"), -2.0),
+        (id("မင်္ဂလာ"), id("ပါ"), -0.5),
+    ];
+    pairs.sort_by_key(|p| (p.0, p.1));
+    let customary = vec![("kyat".into(), id("ကျပ်")), ("ok".into(), id("ok"))];
+    let mut syllables: Vec<(String, f32)> = words
+        .iter()
+        .flat_map(|w| spelling::syllables(&w.text).unwrap_or_default())
+        .chain(
+            ["ဇော်", "ခေါင်"]
+                .into_iter()
+                .flat_map(|w| spelling::syllables(w).unwrap()),
+        )
+        .map(|s| (s, -6.0))
+        .collect();
+    syllables.sort_by(|a, b| a.0.cmp(&b.0));
+    syllables.dedup_by(|a, b| a.0 == b.0);
+    Model {
+        words,
+        pairs,
+        syllables,
+        customary,
+    }
+}
+
+fn first(input: &str) -> String {
+    Engine::new(model())
+        .suggest(input, 5)
+        .first()
+        .map(|s| s.text.clone())
+        .unwrap_or_default()
+}
+
+#[test]
+fn an_early_wrong_split_does_not_win() {
+    // The 2009 engine read "ming" first and could not go back.
+    assert_eq!(first("mingalarpar"), "မင်္ဂလာပါ");
+}
+
+#[test]
+fn spaces_case_and_spelling_can_vary() {
+    for input in [
+        "mingalarpar",
+        "mingalaba",
+        "min ga lar par",
+        "Mingalar Par",
+        "MINGALARPAR",
+    ] {
+        assert_eq!(first(input), "မင်္ဂလာပါ", "{input}");
+    }
+}
+
+#[test]
+fn context_picks_the_tone() {
+    assert_eq!(first("lar"), "လာ");
+    assert_eq!(first("nay kaung lar"), "နေကောင်းလား");
+}
+
+#[test]
+fn pronunciation_and_custom_beat_the_letters() {
+    assert_eq!(first("phayar"), "ဘုရား");
+    assert_eq!(first("kyat"), "ကျပ်");
+}
+
+#[test]
+fn unknown_words_are_spelled_from_syllables() {
+    assert_eq!(first("zaw"), "ဇော်");
+    assert_eq!(first("khaung"), "ခေါင်");
+}
+
+#[test]
+fn other_text_passes_through() {
+    assert_eq!(first("facebook"), "facebook");
+    assert_eq!(first("ok kaung"), "ok ကောင်း");
+    assert_eq!(
+        first("nay kaung lar? kyat 500 😀"),
+        "နေကောင်းလား? ကျပ် 500 😀"
+    );
+    assert_eq!(first("မင်္ဂလာပါ"), "မင်္ဂလာပါ");
+    assert_eq!(first(""), "");
+}
+
+#[test]
+fn segments_cover_the_letters_they_came_from() {
+    let input = "nay kaung lar? ok";
+    let engine = Engine::new(model());
+    let best = &engine.suggest(input, 1)[0];
+    let parts: Vec<_> = best
+        .segments
+        .iter()
+        .map(|s| (&input[s.source.clone()], s.text.as_str()))
+        .collect();
+    assert_eq!(
+        parts,
+        [
+            ("nay", "နေ"),
+            ("kaung", "ကောင်း"),
+            ("lar", "လား"),
+            ("? ", "? "),
+            ("ok", "ok")
+        ]
+    );
+}
+
+#[test]
+fn one_word_can_be_changed_on_its_own() {
+    let input = "nay kaung lar";
+    let engine = Engine::new(model());
+    let best = &engine.suggest(input, 1)[0];
+    let others = engine.alternatives(input, &best.segments[2], 5);
+    assert!(others.contains(&"လာ".to_owned()), "{others:?}");
+    assert!(!others.contains(&"လား".to_owned()));
+}
+
+#[test]
+fn suggestions_are_ranked_and_never_repeat() {
+    let found = Engine::new(model()).suggest("kyaungthar", 10);
+    assert_eq!(found[0].text, "ကျောင်းသား");
+    assert!(found.windows(2).all(|w| w[0].score >= w[1].score));
+    let unique: std::collections::HashSet<_> = found.iter().map(|s| &s.text).collect();
+    assert_eq!(unique.len(), found.len());
+}
+
+#[test]
+fn rules_alone_ignore_the_word_list() {
+    let engine = Engine::with_options(
+        model(),
+        Options {
+            language_data: false,
+        },
+    );
+    assert!(
+        engine
+            .suggest("phayar", 10)
+            .iter()
+            .all(|s| s.text != "ဘုရား")
+    );
+}

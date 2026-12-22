@@ -18,6 +18,8 @@ const MAX_SPELLING: usize = 10;
 const CONTEXT: f32 = 0.7;
 /// Cost of using a syllable that isn't part of a known word.
 const UNKNOWN: f32 = 6.0;
+/// Advantage of a customary spelling, such as "kyat", over a regular reading.
+const CUSTOMARY: f32 = 3.0;
 /// Cost of a space in the middle of a word, as in "min ga lar par".
 const INNER_SPACE: f32 = 0.3;
 /// Cost of leaving a Latin word as typed: fixed part and per letter.
@@ -343,7 +345,7 @@ impl Engine {
                     .into_iter()
                     .flatten()
                 {
-                    add(Token::Word(w), end, gaps);
+                    add(Token::Word(w), end, gaps - CUSTOMARY);
                 }
             }
             if start == 0 || spaced[start] {
@@ -406,18 +408,16 @@ impl Engine {
         tokens.reverse();
         let mut text = String::new();
         let mut segments = Vec::new();
-        let mut before: Option<(Token, usize)> = None;
+        let mut before: Option<(bool, usize)> = None;
         for (token, source) in tokens {
+            let word = self.text(token, &input[source.clone()]).to_owned();
             // Burmese words run together, but Latin words keep their spaces.
-            if let Some((t, e)) = before
-                && e != source.start
-                && (t == Token::Latin || token == Token::Latin)
-            {
+            let latin = word.is_ascii();
+            if before.is_some_and(|(prev, end)| end != source.start && (prev || latin)) {
                 text.push(' ');
             }
-            let word = self.text(token, &input[source.clone()]).to_owned();
+            before = Some((latin, source.end));
             text.push_str(&word);
-            before = Some((token, source.end));
             segments.push(Segment { text: word, source });
         }
         Suggestion {
