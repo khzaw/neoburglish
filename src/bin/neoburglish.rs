@@ -1,11 +1,11 @@
 //! Command-line tool for trying and scoring the engine.
 
-use neoburglish::{Engine, Model, Options, normalize::normalize, spelling};
+use neoburglish::{Engine, Habits, Model, Options, normalize::normalize};
 use std::io::{BufRead, IsTerminal, Write, stdin, stdout};
 use std::{env, error::Error, fs, time::Instant};
 
 const USAGE: &str = "\
-Usage: neoburglish [--rules-only] [--model FILE] [COMMAND]
+Usage: neoburglish [--rules-only] [--model FILE] [--spelling FILE] [COMMAND]
 
   (no command)          type Burglish, one line at a time
   say TEXT...           show suggestions for TEXT
@@ -13,7 +13,8 @@ Usage: neoburglish [--rules-only] [--model FILE] [COMMAND]
       --misses          also list the lines that weren't the first choice
 
   --rules-only          ignore the word list and counts
-  --model FILE          default: data/model.bin";
+  --model FILE          default: data/model.bin
+  --spelling FILE       spell by a learned table instead of the rules";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args: Vec<String> = env::args().skip(1).collect();
@@ -28,18 +29,26 @@ fn main() -> Result<(), Box<dyn Error>> {
         println!("{USAGE}");
         return Ok(());
     }
-    let path = match args.iter().position(|a| a == "--model") {
-        Some(i) if i + 1 < args.len() => args.drain(i..i + 2).nth(1).unwrap(),
-        Some(_) => return Err(USAGE.into()),
-        None => "data/model.bin".to_owned(),
+    let mut value = |name: &str| match args.iter().position(|a| a == name) {
+        Some(i) if i + 1 < args.len() => Ok(args.drain(i..i + 2).nth(1)),
+        Some(_) => Err(USAGE),
+        None => Ok(None),
     };
+    let path = value("--model")?.unwrap_or_else(|| "data/model.bin".to_owned());
+    let spelling = value("--spelling")?;
     let bytes = fs::read(&path).map_err(|e| {
         format!(
             "can't read {path}: {e}\nRun data/fetch.sh and build the model first; see README.md."
         )
     })?;
-    let engine = Engine::with_options(
+    let habits = match spelling {
+        Some(file) => Habits::from_text(&fs::read_to_string(&file)?)
+            .map_err(|e| format!("can't read {file}: {e}"))?,
+        None => Habits::rules(),
+    };
+    let engine = Engine::with_habits(
         Model::from_bytes(&bytes)?,
+        habits,
         Options {
             language_data: !rules_only,
         },
@@ -97,7 +106,7 @@ fn eval(engine: &Engine, file: &str, misses: bool) -> Result<(), Box<dyn Error>>
         let (latin, burmese) = line
             .split_once('\t')
             .ok_or_else(|| format!("{file}:{}: expected two columns", i + 1))?;
-        cases.push((latin, normalize(burmese)));
+        cases.push((latin, normalize(burmese).replace(' ', "")));
     }
     if cases.is_empty() {
         return Err(format!("{file}: no test lines").into());
@@ -120,8 +129,10 @@ fn eval(engine: &Engine, file: &str, misses: bool) -> Result<(), Box<dyn Error>>
                                 .to_lowercase();
                             Outcome {
                                 line: format!("{latin}\t{burmese}"),
-                                rank: found.iter().position(|s| s.text == *burmese),
-                                readable: spelling::reading_cost(&letters, burmese).is_some(),
+                                rank: found
+                                    .iter()
+                                    .position(|s| s.text.replace(' ', "") == *burmese),
+                                readable: engine.habits().explain(&letters, burmese).is_some(),
                                 first: found.first().map(|s| s.text.clone()).unwrap_or_default(),
                                 millis,
                             }
@@ -142,7 +153,7 @@ fn eval(engine: &Engine, file: &str, misses: bool) -> Result<(), Box<dyn Error>>
                 if o.readable {
                     ""
                 } else {
-                    "\t(no spelling rule)"
+                    "\t(unknown spelling)"
                 }
             );
         }
@@ -162,7 +173,7 @@ fn eval(engine: &Engine, file: &str, misses: bool) -> Result<(), Box<dyn Error>>
     println!("  in top 5       {}", share(within(5)));
     println!("  in top 10      {}", share(within(10)));
     println!(
-        "  rules can read {}",
+        "  spelling known {}",
         share(outcomes.iter().filter(|o| o.readable).count())
     );
     println!(

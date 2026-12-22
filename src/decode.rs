@@ -5,17 +5,27 @@
 //! partial sentences. Nothing is committed until the whole input is read, so an
 //! early wrong split can't block a better one.
 
-use crate::model::Model;
-use crate::spelling::{self, Cost};
+use crate::habits::Habits;
+use crate::model::{EDGE, Model};
+use crate::sound::{self, Ending, Onset, Sound};
+use crate::spelling::Cost;
 use std::collections::HashMap;
 use std::ops::Range;
 
 /// Partial sentences kept at each position.
 const BEAM: usize = 48;
-/// Longest Latin spelling of one syllable.
-const MAX_SPELLING: usize = 10;
-/// Share of a word's probability taken from the word before it.
-const CONTEXT: f32 = 0.7;
+/// Partial sentences this much worse than the best one are dropped.
+const MARGIN: f32 = 14.0;
+/// Words and syllables considered at each position.
+const ARCS: usize = 120;
+/// Longest Latin spelling of a consonant part and of a vowel part.
+const MAX_ONSET: usize = 5;
+const MAX_ENDING: usize = 7;
+/// Most a spelling may cost: fixed part and per letter. Any single part may be
+/// very unusual as long as the word as a whole stays readable.
+const BUDGET: (Cost, Cost) = (6.0, 1.2);
+/// Weight of the word counts against the spelling.
+const WORDS: f32 = 0.8;
 /// Cost of using a syllable that isn't part of a known word.
 const UNKNOWN: f32 = 6.0;
 /// Advantage of a customary spelling, such as "kyat", over a regular reading.
@@ -55,20 +65,26 @@ pub struct Suggestion {
     pub score: f32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 enum Token {
     Word(u32),
     Syllable(u32),
     Latin,
 }
 
-/// One way to read a stretch of letters as a syllable.
+/// One way to read the letters from some position up to `end` as a sound.
 #[derive(Clone, Copy)]
 struct Match {
-    unit: u32,
+    sound: u32,
+    end: usize,
     cost: Cost,
-    /// The syllable is shrunk, so the word has to go on after it.
-    shrunk: bool,
+}
+
+#[derive(Clone, Copy)]
+struct Arc {
+    token: Token,
+    end: usize,
+    cost: Cost,
 }
 
 #[derive(Clone, Copy)]
@@ -81,101 +97,135 @@ struct Hyp {
     text_hash: u64,
 }
 
+/// A point in the trie of known words, reached by a sequence of sounds.
+#[derive(Default)]
+struct Node {
+    /// (sound, node), sorted.
+    next: Vec<(u32, u32)>,
+    words: Vec<u32>,
+}
+
 pub struct Engine {
     model: Model,
+    habits: Habits,
     options: Options,
-    /// Latin spelling -> syllable units it can stand for.
-    by_spelling: HashMap<String, Vec<Match>>,
-    /// (trie node, syllable unit) -> trie node.
-    trie: HashMap<(u32, u32), u32>,
-    /// Words ending at each trie node.
-    word_ends: Vec<Vec<u32>>,
-    /// Syllable unit -> index into `model.syllables`.
-    unit_syllable: Vec<Option<u32>>,
+    /// Latin spelling -> parts of a sound. A sound's number is the sum of its
+    /// two parts, and the shrunk ending is 0.
+    onsets: HashMap<String, Vec<(u32, Cost)>>,
+    endings: HashMap<String, Vec<(u32, Cost)>>,
+    ending_count: u32,
+    /// Whether any word or syllable has this sound.
+    used: Vec<bool>,
+    trie: Vec<Node>,
+    /// Sound -> syllables written that way, for words not in the list.
+    syllables: HashMap<u32, Vec<u32>>,
+    /// Word -> where its pairs start in `model.pairs`.
+    pairs_from: Vec<u32>,
     customary: HashMap<String, Vec<u32>>,
     longest_customary: usize,
+    /// The word that stands for the start and end of a sentence.
+    edge: Option<Token>,
 }
 
 impl Engine {
+    /// An engine that spells by the hand-written rules.
     pub fn new(model: Model) -> Self {
-        Self::with_options(model, Options::default())
+        Self::with_habits(model, Habits::rules(), Options::default())
     }
 
-    pub fn with_options(model: Model, options: Options) -> Self {
-        let mut units: HashMap<String, u32> = HashMap::new();
-        let mut e = Engine {
-            options,
-            by_spelling: HashMap::new(),
-            trie: HashMap::new(),
-            word_ends: vec![Vec::new()],
-            unit_syllable: Vec::new(),
-            customary: HashMap::new(),
-            longest_customary: 0,
-            model: Model::default(),
-        };
-        for (i, (s, _)) in model.syllables.iter().enumerate() {
-            if let Some(u) = e.unit(&mut units, s) {
-                e.unit_syllable[u as usize] = Some(i as u32);
-            }
-        }
+    pub fn with_habits(mut model: Model, habits: Habits, options: Options) -> Self {
+        let endings: HashMap<Ending, u32> = Ending::all().map(|(e, _)| e).zip(0..).collect();
+        let width = endings.len() as u32;
+        let onsets: HashMap<Onset, u32> = Onset::all().zip((0..).map(|i| i * width)).collect();
+        let number = |s: &Sound| onsets[&s.onset] + endings[&s.ending];
+
+        let mut used = vec![false; onsets.len() * endings.len()];
+        let mut trie = vec![Node::default()];
         for (id, w) in model.words.iter().enumerate() {
-            if let Some(path) = spelling::syllables(&w.text) {
-                e.insert(&mut units, &path, id as u32);
+            let Some(sounds) = sound::sounds(&w.text) else {
+                continue;
+            };
+            let mut node = 0;
+            for s in &sounds {
+                let n = number(s);
+                used[n as usize] = true;
+                used[onsets[&s.onset] as usize] = true;
+                let next: &Vec<(u32, u32)> = &trie[node].next;
+                node = match next.binary_search_by_key(&n, |x| x.0) {
+                    Ok(i) => next[i].1 as usize,
+                    Err(i) => {
+                        let fresh = trie.len();
+                        trie[node].next.insert(i, (n, fresh as u32));
+                        trie.push(Node::default());
+                        fresh
+                    }
+                };
+            }
+            trie[node].words.push(id as u32);
+        }
+        let mut syllables: HashMap<u32, Vec<u32>> = HashMap::new();
+        for (i, (text, _)) in model.syllables.iter_mut().enumerate() {
+            if let Some(s) = Sound::parse(text) {
+                used[number(&s) as usize] = true;
+                syllables.entry(number(&s)).or_default().push(i as u32);
+            }
+            *text = sound::display(text);
+        }
+
+        let mut by_onset: HashMap<String, Vec<(u32, Cost)>> = HashMap::new();
+        for (o, spellings) in &habits.onsets {
+            for (latin, cost) in spellings {
+                let slot = by_onset.entry(latin.clone()).or_default();
+                slot.push((onsets[o], *cost));
             }
         }
+        let mut by_ending: HashMap<String, Vec<(u32, Cost)>> = HashMap::new();
+        for (e, spellings) in &habits.endings {
+            for (latin, cost) in spellings {
+                let slot = by_ending.entry(latin.clone()).or_default();
+                slot.push((endings[e], *cost));
+            }
+        }
+        let mut customary: HashMap<String, Vec<u32>> = HashMap::new();
         for (latin, id) in &model.customary {
-            e.longest_customary = e.longest_customary.max(latin.len());
-            e.customary.entry(latin.clone()).or_default().push(*id);
+            customary.entry(latin.clone()).or_default().push(*id);
         }
-        e.model = model;
-        for (s, _) in &mut e.model.syllables {
-            *s = spelling::display(s);
+        let mut pairs_from = vec![0u32; model.words.len() + 1];
+        for &(first, _, _) in &model.pairs {
+            pairs_from[first as usize + 1] += 1;
         }
-        e
+        for i in 1..pairs_from.len() {
+            pairs_from[i] += pairs_from[i - 1];
+        }
+        Self {
+            onsets: by_onset,
+            endings: by_ending,
+            ending_count: width,
+            used,
+            trie,
+            syllables,
+            pairs_from,
+            longest_customary: customary.keys().map(String::len).max().unwrap_or(0),
+            customary,
+            edge: (model.words.first())
+                .filter(|w| w.text == EDGE)
+                .map(|_| Token::Word(0)),
+            model,
+            habits,
+            options,
+        }
     }
 
-    fn unit(&mut self, units: &mut HashMap<String, u32>, s: &str) -> Option<u32> {
-        if let Some(&u) = units.get(s) {
-            return Some(u);
-        }
-        let (full, shrunk) = (spelling::spellings(s)?, spelling::shrunk_spellings(s)?);
-        let u = self.unit_syllable.len() as u32;
-        self.unit_syllable.push(None);
-        units.insert(s.to_owned(), u);
-        for (options, shrunk) in [(full, false), (shrunk, true)] {
-            for (latin, cost) in options {
-                if latin.len() <= MAX_SPELLING {
-                    self.by_spelling.entry(latin).or_default().push(Match {
-                        unit: u,
-                        cost,
-                        shrunk,
-                    });
-                }
-            }
-        }
-        Some(u)
+    pub fn habits(&self) -> &Habits {
+        &self.habits
     }
 
-    fn insert(&mut self, units: &mut HashMap<String, u32>, path: &[String], word: u32) {
-        let Some(path) = path
-            .iter()
-            .map(|s| self.unit(units, s))
-            .collect::<Option<Vec<_>>>()
-        else {
-            return;
-        };
-        let mut node = 0;
-        for u in path {
-            let fresh = self.word_ends.len() as u32;
-            node = *self.trie.entry((node, u)).or_insert(fresh);
-            if node == fresh {
-                self.word_ends.push(Vec::new());
-            }
-        }
-        let ends = &mut self.word_ends[node as usize];
-        if !ends.contains(&word) {
-            ends.push(word);
-        }
+    /// Whether `latin` is a fixed way to write `word`, whatever its sound.
+    pub fn is_customary(&self, latin: &str, word: &str) -> bool {
+        self.customary.get(latin).is_some_and(|ids| {
+            ids.iter()
+                .any(|&w| self.model.words[w as usize].text == word)
+        })
     }
 
     /// The best readings of `input`, best first, with no repeated texts.
@@ -245,54 +295,58 @@ impl Engine {
         let spaced: Vec<bool> = (0..n).map(|i| i > 0 && at[i] != at[i - 1] + 1).collect();
         let word_end = |i: usize| (i + 1..n).find(|&j| spaced[j]).unwrap_or(n);
 
-        let matches: Vec<Vec<(usize, Match)>> = (0..n)
-            .map(|i| {
-                let stop = word_end(i).min(i + MAX_SPELLING);
-                (i + 1..=stop)
-                    .filter_map(|j| self.by_spelling.get(&letters[i..j]).map(|v| (j, v)))
-                    .flat_map(|(j, v)| v.iter().map(move |&m| (j, m)))
-                    .collect()
-            })
-            .collect();
+        let word_ends: Vec<usize> = (0..n).map(word_end).collect();
+        let matches = self.matches(&letters, &word_ends);
+
+        let edge = |text: Option<char>| {
+            let open = text.is_none_or(|c| matches!(c, '.' | '?' | '!' | '။' | '\n'));
+            self.edge.filter(|_| open)
+        };
+        let starts = edge(input[..run.start].trim_end_matches(' ').chars().next_back());
+        let ends = edge(input[run.end..].trim_start_matches(' ').chars().next());
 
         let mut chart: Vec<Vec<Hyp>> = vec![Vec::new(); n + 1];
+        let mut best = vec![f32::NEG_INFINITY; n + 1];
         for i in 0..n {
             prune(&mut chart[i]);
             if i > 0 && chart[i].is_empty() {
                 continue;
             }
-            let arcs = self.arcs(&letters, i, &matches, &spaced, word_end(i));
-            for (token, end, cost) in arcs {
-                let mut push = |score: f32, prev: Option<(usize, usize)>, hash: u64| {
-                    chart[end].push(Hyp {
-                        score,
-                        token,
-                        start: i,
-                        prev,
-                        text_hash: self.extend_hash(hash, token, &letters[i..end]),
+            for arc in self.arcs(&letters, i, &matches, &spaced, word_ends[i]) {
+                let latin = &letters[i..arc.end];
+                let (done, open) = chart.split_at_mut(arc.end);
+                let (open, best) = (&mut open[0], &mut best[arc.end]);
+                let mut push = |before: Option<(usize, &Hyp)>| {
+                    let (score, hash) = before.map_or((0.0, 0xcbf2_9ce4_8422_2325), |(_, h)| {
+                        (h.score, h.text_hash)
                     });
-                };
-                if i == 0 {
-                    push(
-                        self.language_score(None, token) - cost,
-                        None,
-                        0xcbf2_9ce4_8422_2325,
-                    );
-                } else {
-                    let from: Vec<(usize, Hyp)> = chart[i].iter().copied().enumerate().collect();
-                    for (k, h) in from {
-                        let score = h.score + self.language_score(Some(h.token), token) - cost;
-                        chart[end].push(Hyp {
+                    let last = before.map_or(starts, |(_, h)| Some(h.token));
+                    let score = score + self.language_score(last, arc.token) - arc.cost;
+                    if score > *best - MARGIN {
+                        *best = best.max(score);
+                        open.push(Hyp {
                             score,
-                            token,
+                            token: arc.token,
                             start: i,
-                            prev: Some((i, k)),
-                            text_hash: self.extend_hash(h.text_hash, token, &letters[i..end]),
+                            prev: before.map(|(k, _)| (i, k)),
+                            text_hash: self.extend_hash(hash, arc.token, latin),
                         });
                     }
+                };
+                if i == 0 {
+                    push(None);
+                } else {
+                    done[i].iter().enumerate().for_each(|h| push(Some(h)));
                 }
-                if chart[end].len() > 4096 {
-                    prune(&mut chart[end]);
+                if open.len() > 4096 {
+                    prune(open);
+                }
+            }
+        }
+        if let Some(edge) = ends.filter(|_| self.options.language_data) {
+            for h in &mut chart[n] {
+                if let (Token::Word(w), Token::Word(e)) = (h.token, edge) {
+                    h.score += WORDS * self.follows(w, e);
                 }
             }
         }
@@ -311,66 +365,165 @@ impl Engine {
         out
     }
 
+    /// Every sound that could start at each position, sorted by sound.
+    fn matches(&self, letters: &str, word_ends: &[usize]) -> Vec<Vec<Match>> {
+        let n = letters.len();
+        let endings: Vec<Vec<(u32, usize, Cost)>> = (0..=n)
+            .map(|i| {
+                let stop = word_ends.get(i).map_or(i, |&e| e.min(i + MAX_ENDING));
+                (i..=stop)
+                    .filter_map(|j| Some((j, self.endings.get(&letters[i..j])?)))
+                    .flat_map(|(j, v)| v.iter().map(move |&(e, c)| (e, j, c)))
+                    .collect()
+            })
+            .collect();
+        (0..n)
+            .map(|start| {
+                let mut found = Vec::new();
+                for middle in start..=word_ends[start].min(start + MAX_ONSET) {
+                    let Some(onsets) = self.onsets.get(&letters[start..middle]) else {
+                        continue;
+                    };
+                    for &(onset, a) in onsets {
+                        for &(ending, end, b) in &endings[middle] {
+                            let (sound, cost) = (onset + ending, a + b);
+                            if end > start
+                                && end <= word_ends[start]
+                                && self.used[sound as usize]
+                                && affordable(cost, end - start)
+                            {
+                                found.push(Match { sound, end, cost });
+                            }
+                        }
+                    }
+                }
+                found.sort_unstable_by(|a, b| {
+                    (a.sound, a.end)
+                        .cmp(&(b.sound, b.end))
+                        .then(a.cost.total_cmp(&b.cost))
+                });
+                found.dedup_by_key(|m| (m.sound, m.end));
+                found
+            })
+            .collect()
+    }
+
     /// Everything that can start at `start`: words, loose syllables, or the
     /// Latin word left as it is.
     fn arcs(
         &self,
         letters: &str,
         start: usize,
-        matches: &[Vec<(usize, Match)>],
+        matches: &[Vec<Match>],
         spaced: &[bool],
         latin_end: usize,
-    ) -> Vec<(Token, usize, Cost)> {
-        let mut best: HashMap<(Token, usize), Cost> = HashMap::new();
-        let mut add = |t: Token, end: usize, c: Cost| {
-            let slot = best.entry((t, end)).or_insert(c);
-            *slot = slot.min(c);
-        };
-        for &(end, m) in &matches[start] {
-            if let (Some(s), false) = (self.unit_syllable[m.unit as usize], m.shrunk) {
-                add(Token::Syllable(s), end, m.cost);
+    ) -> Vec<Arc> {
+        let mut out: Vec<Arc> = Vec::new();
+        for m in &matches[start] {
+            for &s in self.syllables.get(&m.sound).into_iter().flatten() {
+                out.push(Arc {
+                    token: Token::Syllable(s),
+                    end: m.end,
+                    cost: m.cost,
+                });
             }
         }
         if self.options.language_data {
-            let mut stack = vec![(0u32, start, 0.0f32)];
-            while let Some((node, at, cost)) = stack.pop() {
-                let gap = if at > start && spaced.get(at) == Some(&true) {
-                    INNER_SPACE
-                } else {
-                    0.0
+            self.words(start, matches, spaced, &mut out);
+            for end in start + 1..=letters.len().min(start + self.longest_customary) {
+                let gaps = (start + 1..end).filter(|&i| spaced[i]).count() as f32 * INNER_SPACE;
+                let words = self.customary.get(&letters[start..end]);
+                out.extend(words.into_iter().flatten().map(|&w| Arc {
+                    token: Token::Word(w),
+                    end,
+                    cost: gaps - CUSTOMARY,
+                }));
+            }
+            if start == 0 || spaced[start] {
+                out.push(Arc {
+                    token: Token::Latin,
+                    end: latin_end,
+                    cost: KEEP_LATIN.0 + KEEP_LATIN.1 * (latin_end - start) as f32,
+                });
+            }
+        }
+        out.sort_unstable_by(|a, b| {
+            (a.token, a.end)
+                .cmp(&(b.token, b.end))
+                .then(a.cost.total_cmp(&b.cost))
+        });
+        out.dedup_by_key(|a| (a.token, a.end));
+        if out.len() > ARCS {
+            // Compare spans of different lengths by a rough allowance per
+            // letter. Leaving the word as typed always stays possible.
+            let key = |a: &Arc| match a.token {
+                Token::Latin => f32::NEG_INFINITY,
+                t => a.cost - self.language_score(None, t) - 2.6 * (a.end - start) as f32,
+            };
+            out.sort_by(|a, b| key(a).total_cmp(&key(b)));
+            out.truncate(ARCS);
+        }
+        out
+    }
+
+    /// Follows the sounds from `start` through the trie of known words.
+    fn words(&self, start: usize, matches: &[Vec<Match>], spaced: &[bool], out: &mut Vec<Arc>) {
+        // Every syllable uses at least one letter, so going position by
+        // position reaches each (node, position) by its cheapest path first.
+        let mut open: Vec<Vec<(u32, Cost)>> = vec![Vec::new(); matches.len() + 1];
+        open[start].push((0, 0.0));
+        for at in start..matches.len() {
+            let mut here = std::mem::take(&mut open[at]);
+            here.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+            here.dedup_by_key(|x| x.0);
+            let gap = if at > start && spaced[at] {
+                INNER_SPACE
+            } else {
+                0.0
+            };
+            for (node, before) in here {
+                let mut step = |next: u32, m: &Match, shrunk: bool| {
+                    let cost = before + m.cost + gap;
+                    if !affordable(cost, m.end - start) {
+                        return;
+                    }
+                    let node = &self.trie[next as usize];
+                    if !shrunk {
+                        out.extend(node.words.iter().map(|&w| Arc {
+                            token: Token::Word(w),
+                            end: m.end,
+                            cost,
+                        }));
+                    }
+                    if !node.next.is_empty() {
+                        open[m.end].push((next, cost));
+                    }
                 };
-                for &(end, m) in matches.get(at).map_or(&[][..], |v| v) {
-                    if let Some(&next) = self.trie.get(&(node, m.unit)) {
-                        let total = cost + m.cost + gap;
-                        if !m.shrunk {
-                            for &w in &self.word_ends[next as usize] {
-                                add(Token::Word(w), end, total);
-                            }
+                let next = &self.trie[node as usize].next;
+                if next.len() < matches[at].len() {
+                    for &(sound, to) in next {
+                        for m in with_sound(&matches[at], sound) {
+                            step(to, m, false);
                         }
-                        stack.push((next, end, total));
+                        for m in with_sound(&matches[at], sound - sound % self.ending_count) {
+                            step(to, m, true);
+                        }
+                    }
+                } else {
+                    for m in &matches[at] {
+                        let shrunk = m.sound % self.ending_count == 0;
+                        let width = if shrunk { self.ending_count } else { 1 };
+                        let first = next.partition_point(|x| x.0 < m.sound);
+                        for &(sound, to) in &next[first..] {
+                            if sound >= m.sound + width {
+                                break;
+                            }
+                            step(to, m, shrunk);
+                        }
                     }
                 }
             }
-            for end in start + 1..=letters.len().min(start + self.longest_customary) {
-                let gaps = (start + 1..end).filter(|&i| spaced[i]).count() as f32 * INNER_SPACE;
-                for &w in self
-                    .customary
-                    .get(&letters[start..end])
-                    .into_iter()
-                    .flatten()
-                {
-                    add(Token::Word(w), end, gaps - CUSTOMARY);
-                }
-            }
-            if start == 0 || spaced[start] {
-                add(
-                    Token::Latin,
-                    latin_end,
-                    KEEP_LATIN.0 + KEEP_LATIN.1 * (latin_end - start) as f32,
-                );
-            }
         }
-        best.into_iter().map(|((t, e), c)| (t, e, c)).collect()
     }
 
     fn language_score(&self, prev: Option<Token>, token: Token) -> f32 {
@@ -379,19 +532,22 @@ impl Engine {
         }
         match token {
             Token::Latin => 0.0,
-            Token::Syllable(s) => self.model.syllables[s as usize].1 - UNKNOWN,
-            Token::Word(w) => {
-                let alone = self.model.words[w as usize].logp.exp();
-                let together = match prev {
-                    Some(Token::Word(p)) => self
-                        .model
-                        .pairs
-                        .binary_search_by(|&(a, b, _)| (a, b).cmp(&(p, w)))
-                        .map_or(0.0, |i| self.model.pairs[i].2.exp()),
-                    _ => return alone.ln(),
-                };
-                (CONTEXT * together + (1.0 - CONTEXT) * alone).ln()
-            }
+            Token::Syllable(s) => WORDS * (self.model.syllables[s as usize].1 - UNKNOWN),
+            Token::Word(w) => match prev {
+                Some(Token::Word(p)) => WORDS * self.follows(p, w),
+                _ => WORDS * self.model.words[w as usize].logp,
+            },
+        }
+    }
+
+    /// ln P(next word | previous word).
+    fn follows(&self, prev: u32, next: u32) -> f32 {
+        let from = self.pairs_from[prev as usize] as usize;
+        let to = self.pairs_from[prev as usize + 1] as usize;
+        let pairs = &self.model.pairs[from..to];
+        match pairs.binary_search_by_key(&next, |x| x.1) {
+            Ok(i) => pairs[i].2,
+            Err(_) => self.model.words[prev as usize].rest + self.model.words[next as usize].logp,
         }
     }
 
@@ -440,6 +596,17 @@ impl Engine {
             score: last.score,
         }
     }
+}
+
+fn affordable(cost: Cost, letters: usize) -> bool {
+    cost <= BUDGET.0 + BUDGET.1 * letters as Cost
+}
+
+/// The part of a sorted list that has this sound.
+fn with_sound(matches: &[Match], sound: u32) -> &[Match] {
+    let from = matches.partition_point(|m| m.sound < sound);
+    let len = matches[from..].partition_point(|m| m.sound == sound);
+    &matches[from..from + len]
 }
 
 /// Keeps the best hypotheses, one per (last word, text so far).

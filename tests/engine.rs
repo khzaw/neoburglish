@@ -1,6 +1,6 @@
 //! End-to-end behaviour on a tiny hand-made model, so no download is needed.
 
-use neoburglish::{Engine, Model, Options, model::Word, normalize::normalize, spelling};
+use neoburglish::{Engine, Habits, Model, Options, model::Word, normalize::normalize, sound};
 
 fn model() -> Model {
     let counts: &[(&str, f32)] = &[
@@ -23,6 +23,7 @@ fn model() -> Model {
         .map(|(t, p)| Word {
             text: normalize(t),
             logp: *p,
+            rest: -1.0,
         })
         .collect();
     let id = |t: &str| words.iter().position(|w| w.text == normalize(t)).unwrap() as u32;
@@ -35,11 +36,11 @@ fn model() -> Model {
     let customary = vec![("kyat".into(), id("ကျပ်")), ("ok".into(), id("ok"))];
     let mut syllables: Vec<(String, f32)> = words
         .iter()
-        .flat_map(|w| spelling::syllables(&w.text).unwrap_or_default())
+        .flat_map(|w| sound::syllables(&w.text).unwrap_or_default())
         .chain(
             ["ဇော်", "ခေါင်"]
                 .into_iter()
-                .flat_map(|w| spelling::syllables(w).unwrap()),
+                .flat_map(|w| sound::syllables(w).unwrap()),
         )
         .map(|s| (s, -6.0))
         .collect();
@@ -111,6 +112,19 @@ fn other_text_passes_through() {
 }
 
 #[test]
+fn every_input_has_an_answer() {
+    let mut habits = Habits::rules();
+    // Habits so loose that readings crowd out everything else.
+    for spellings in habits.onsets.values_mut() {
+        spellings.extend(["b", "k", "l", "t"].map(|s| (s.to_owned(), 3.0)));
+    }
+    let engine = Engine::with_habits(model(), habits, Options::default());
+    for input in ["xqz", "k", "blkt lbkt", "kaung blktlbkt lar", "strengths"] {
+        assert!(!engine.suggest(input, 3).is_empty(), "{input}");
+    }
+}
+
+#[test]
 fn segments_cover_the_letters_they_came_from() {
     let input = "nay kaung lar? ok";
     let engine = Engine::new(model());
@@ -153,8 +167,9 @@ fn suggestions_are_ranked_and_never_repeat() {
 
 #[test]
 fn rules_alone_ignore_the_word_list() {
-    let engine = Engine::with_options(
+    let engine = Engine::with_habits(
         model(),
+        Habits::rules(),
         Options {
             language_data: false,
         },

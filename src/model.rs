@@ -4,15 +4,21 @@
 
 use std::fmt;
 
-const MAGIC: &[u8; 4] = b"NBG2";
+const MAGIC: &[u8; 4] = b"NBG3";
 /// Log probabilities are stored in steps of 1/16 nat, from 0 down to -15.94.
 const STEP: f32 = 16.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Word {
     pub text: String,
+    /// ln of how common the word is.
     pub logp: f32,
+    /// ln of the chance left for words not listed as following this one.
+    pub rest: f32,
 }
+
+/// Text of the entry that stands for the start and end of a sentence.
+pub const EDGE: &str = "";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Model {
@@ -115,7 +121,7 @@ impl Model {
         w.num(self.words.len() as u32);
         for x in &self.words {
             w.text(&x.text);
-            w.0.push(quantize(x.logp));
+            w.0.extend([quantize(x.logp), quantize(x.rest)]);
         }
         w.num(self.pairs.len() as u32);
         let (mut a0, mut b0) = (0, 0);
@@ -149,8 +155,11 @@ impl Model {
         );
         let mut m = Model::default();
         for _ in 0..r.num()? {
-            let (text, logp) = (r.text()?, r.logp()?);
-            m.words.push(Word { text, logp });
+            m.words.push(Word {
+                text: r.text()?,
+                logp: r.logp()?,
+                rest: r.logp()?,
+            });
         }
         let (mut a, mut b) = (0u32, 0u32);
         for _ in 0..r.num()? {
@@ -193,6 +202,7 @@ mod tests {
         let word = |t: &str, logp| Word {
             text: t.into(),
             logp,
+            rest: -1.0,
         };
         Model {
             words: vec![word("ကောင်း", -4.5), word("ဘုရား", -8.0), word("ok", -9.0)],

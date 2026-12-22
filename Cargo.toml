@@ -18,6 +18,10 @@ path = "src/bin/neoburglish.rs"
 name = "build-model"
 path = "src/bin/build_model.rs"
 
+[[bin]]
+name = "learn"
+path = "src/bin/learn.rs"
+
 [profile.release]
 lto = true
 codegen-units = 1

@@ -6,9 +6,13 @@
 //! I/O, so the same code can run natively or in a browser.
 
 pub mod decode;
+pub mod habits;
+pub mod learn;
 pub mod model;
 pub mod normalize;
+pub mod sound;
 pub mod spelling;
 
 pub use decode::{Engine, Options, Segment, Suggestion};
+pub use habits::Habits;
 pub use model::Model;
