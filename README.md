@@ -31,6 +31,23 @@ word:
 ဘာ 99%  လုပ် 100%  နေ 100%  လဲ 51%
 ```
 
+## The web page
+
+The page converts as you type. Tap a word to see other choices for it, or keep
+it in English; the words around it are read again to fit. The engine runs in the
+browser, so what you type stays on the device.
+
+After building the model as above:
+
+```sh
+rustup target add wasm32-unknown-unknown
+web/build.sh
+python3 -m http.server --directory web/dist
+```
+
+Then open <http://localhost:8000>. `web/dist` holds plain files that any web
+server can serve.
+
 ## How it works
 
 | File | Job |
@@ -45,6 +62,8 @@ word:
 | `src/certainty.rs` | How sure the engine is of each word |
 | `src/normalize.rs` | Gives Burmese text one consistent Unicode form |
 | `src/model.rs` | Compact file format for the language data |
+| `web/src/lib.rs` | Lets the web page call the engine |
+| `web/page` | The web page |
 | `src/bin/build_model.rs` | Turns the downloaded word lists into `data/model.bin` |
 | `data/spelling.tsv` | The learned chances the engine uses |
 | `data/customary.tsv` | Spellings that don't follow the rules, such as `kyat` |
@@ -87,7 +106,7 @@ none of your messages.
 ## Testing
 
 ```sh
-cargo test
+cargo test --workspace
 cargo run --release -- eval --misses tests/data/phrases.tsv
 ```
 
@@ -99,4 +118,6 @@ chosen by other people. Use the `-dev` files to improve the engine. Keep the
 
 The code is under the [MIT License](LICENSE). The language data it downloads is
 also under the MIT License; [data/README.md](data/README.md) lists the sources.
+The web page uses the Padauk font by SIL Global, under the
+[SIL Open Font License](web/page/Padauk-OFL.txt).
 The optional [myX spelling pack](data/myx/README.md) is under CC BY-SA 4.0.
