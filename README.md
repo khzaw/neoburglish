@@ -52,6 +52,5 @@ chosen by other people. Use the `-dev` files to improve the rules. Keep the
 
 ## Licence
 
-The code is under the [MIT License](LICENSE). The language data it downloads has
-its own terms, and the built `data/model.bin` is for non-commercial use only. See
-[data/README.md](data/README.md).
+The code is under the [MIT License](LICENSE). The language data it downloads is
+also under the MIT License; [data/README.md](data/README.md) lists the sources.

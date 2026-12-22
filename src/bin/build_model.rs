@@ -51,22 +51,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     let syllable_total: u64 = syllables.values().sum();
     syllables.retain(|_, n| *n >= MIN_SYLLABLE);
 
-    let mut sounds: HashMap<String, Vec<String>> = HashMap::new();
-    for line in fs::read_to_string(raw.join("myg2p.txt"))?.lines() {
-        let f: Vec<&str> = line.split('\t').collect();
-        if let [_, word, _, sound, ..] = f[..] {
-            let word = normalize(word.trim());
-            let sound: Vec<String> = sound.split_whitespace().map(str::to_owned).collect();
-            let readable = !sound.is_empty()
-                && sound
-                    .iter()
-                    .all(|s| s.is_ascii() && spelling::spellings(s).is_some());
-            if is_word(&word) && readable {
-                sounds.entry(word).or_insert(sound);
-            }
-        }
-    }
-
     let mut custom: Vec<(String, String)> = Vec::new();
     for (i, line) in fs::read_to_string(customary)?.lines().enumerate() {
         if line.is_empty() || line.starts_with('#') {
@@ -86,17 +70,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let custom_words: HashSet<&String> = custom.iter().map(|(_, w)| w).collect();
 
-    // Dictionary words missing from the counts are real but rare.
-    let mut keep: BTreeMap<String, u64> = BTreeMap::new();
-    for (w, &n) in &counts {
-        let usable = spelling::syllables(w).is_some() || sounds.contains_key(w);
-        if usable && (n >= MIN_WORD || sounds.contains_key(w)) {
-            keep.insert(w.clone(), n);
-        }
-    }
-    for w in sounds.keys() {
-        keep.entry(w.clone()).or_insert(1);
-    }
+    let mut keep: BTreeMap<String, u64> = counts
+        .into_iter()
+        .filter(|(w, n)| *n >= MIN_WORD && spelling::syllables(w).is_some())
+        .collect();
     for w in custom_words {
         let n = keep.entry(w.clone()).or_insert(1);
         *n = (*n).max(MIN_CUSTOMARY);
@@ -108,7 +85,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         .map(|(w, &n)| Word {
             text: w.clone(),
             logp: ln_ratio(n, total),
-            sound: sounds.remove(w).unwrap_or_default(),
         })
         .collect();
 

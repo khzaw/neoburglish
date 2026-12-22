@@ -5,11 +5,10 @@
 | Source | Used for | Licence |
 |---|---|---|
 | [myWord](https://github.com/ye-kyaw-thu/myWord) by Ye Kyaw Thu | Word and word-pair counts | MIT |
-| [myG2P 2.0](https://github.com/ye-kyaw-thu/myG2P) by Ye Kyaw Thu and others | Pronunciations | CC BY-NC-SA 4.0 |
 | `customary.tsv`, written for this project | Spellings fixed by custom | MIT |
 
-`model.bin` is built from all three. Because it includes myG2P data, treat it as
-CC BY-NC-SA 4.0: credit the sources, non-commercial use only, share alike.
+`model.bin` is built from both and is also under the MIT License. Keep the
+credit to myWord if you pass it on.
 
 ## Test names
 

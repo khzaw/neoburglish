@@ -1,11 +1,10 @@
 //! The language data the engine ships with, and its compact file format.
 //!
-//! Only words, counts and pronunciations that differ from the spelling are
-//! stored. Latin spellings are derived from the rules at load time.
+//! Only words and counts are stored. Latin spellings are worked out at load time.
 
 use std::fmt;
 
-const MAGIC: &[u8; 4] = b"NBG1";
+const MAGIC: &[u8; 4] = b"NBG2";
 /// Log probabilities are stored in steps of 1/16 nat, from 0 down to -15.94.
 const STEP: f32 = 16.0;
 
@@ -13,8 +12,6 @@ const STEP: f32 = 16.0;
 pub struct Word {
     pub text: String,
     pub logp: f32,
-    /// myG2P phonemes, one per syllable, when they add to the written form.
-    pub sound: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -119,7 +116,6 @@ impl Model {
         for x in &self.words {
             w.text(&x.text);
             w.0.push(quantize(x.logp));
-            w.text(&x.sound.join(" "));
         }
         w.num(self.pairs.len() as u32);
         let (mut a0, mut b0) = (0, 0);
@@ -154,12 +150,7 @@ impl Model {
         let mut m = Model::default();
         for _ in 0..r.num()? {
             let (text, logp) = (r.text()?, r.logp()?);
-            let sound = r
-                .text()?
-                .split_ascii_whitespace()
-                .map(str::to_owned)
-                .collect();
-            m.words.push(Word { text, logp, sound });
+            m.words.push(Word { text, logp });
         }
         let (mut a, mut b) = (0u32, 0u32);
         for _ in 0..r.num()? {
@@ -199,17 +190,12 @@ mod tests {
     use super::*;
 
     fn sample() -> Model {
-        let word = |t: &str, logp, s: &[&str]| Word {
+        let word = |t: &str, logp| Word {
             text: t.into(),
             logp,
-            sound: s.iter().map(|x| x.to_string()).collect(),
         };
         Model {
-            words: vec![
-                word("ကောင်း", -4.5, &[]),
-                word("ဘုရား", -8.0, &["hpa-", "ja:"]),
-                word("ok", -9.0, &[]),
-            ],
+            words: vec![word("ကောင်း", -4.5), word("ဘုရား", -8.0), word("ok", -9.0)],
             pairs: vec![(0, 1, -2.0), (0, 2, -3.5), (2, 0, -1.0)],
             syllables: vec![("ကောင်း".into(), -5.0)],
             customary: vec![("ok".into(), 2)],

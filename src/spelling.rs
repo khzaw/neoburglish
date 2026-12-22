@@ -1,8 +1,8 @@
 //! How Burmese sounds get typed in Latin letters.
 //!
-//! A syllable, written in Burmese or as a myG2P phoneme, becomes a `Sound`.
-//! Every `Sound` lists the Latin spellings people plausibly use, each with a
-//! cost (0 = the most natural spelling, higher = rarer).
+//! A syllable written in Burmese becomes a `Sound`. Every `Sound` lists the
+//! Latin spellings people plausibly use, each with a cost (0 = the most natural
+//! spelling, higher = rarer).
 
 use std::collections::HashMap;
 
@@ -449,123 +449,36 @@ fn parse_burmese(syllable: &str) -> Option<Sound> {
     Some(Sound { onset, rime, tone })
 }
 
-/// Parses one myG2P phoneme syllable, such as `hpa-` or `kyaun:`.
-fn parse_phoneme(p: &str) -> Option<Sound> {
-    let cut = p.find(['a', 'e', 'i', 'o', 'u'])?;
-    let (mut on, rest) = p.split_at(cut);
-    let tail = match on.strip_suffix('w') {
-        Some(o) if !o.is_empty() => {
-            on = o;
-            "w"
-        }
-        _ => "",
-    };
-    let onset: Options = match on {
-        "" => &[("", 0.0)],
-        "k" => &[("k", 0.0)],
-        "kh" => &[("kh", 0.0), ("k", 0.5)],
-        "g" => &[("g", 0.0), ("k", 1.4)],
-        "ng" => &[("ng", 0.0)],
-        "ngh" => &[("hng", 0.0), ("ng", 0.4)],
-        "s" => &[("s", 0.0)],
-        "hs" => &[("s", 0.2), ("hs", 0.5)],
-        "z" => &[("z", 0.0), ("s", 1.0)],
-        "t" => &[("t", 0.0)],
-        "ht" => &[("ht", 0.0), ("t", 0.4), ("th", 1.6)],
-        "d" => &[("d", 0.0), ("t", 1.2)],
-        "n" => &[("n", 0.0)],
-        "nh" => &[("hn", 0.0), ("nh", 0.6), ("n", 0.6)],
-        "p" => &[("p", 0.0)],
-        "hp" => &[("ph", 0.0), ("p", 0.6), ("f", 0.6), ("hp", 1.4)],
-        "b" => &[("b", 0.0), ("p", 1.2)],
-        "m" => &[("m", 0.0)],
-        "mh" => &[("hm", 0.0), ("mh", 0.6), ("m", 0.6)],
-        "j" => &[("y", 0.0), ("r", 1.0)],
-        "l" => &[("l", 0.0)],
-        "lh" => &[("hl", 0.0), ("lh", 0.6), ("l", 0.6)],
-        "lj" => &[("ly", 0.0), ("y", 0.6)],
-        "w" => &[("w", 0.0)],
-        "th" => &[("th", 0.0), ("t", 2.0)],
-        "dh" => &[("th", 0.2), ("d", 0.6)],
-        "h" => &[("h", 0.0)],
-        "r" => &[("r", 0.0), ("y", 0.6)],
-        "sh" => &[("sh", 0.0)],
-        "ky" => &[("ky", 0.0), ("j", 2.0)],
-        "ch" => &[("ch", 0.0), ("ky", 0.6), ("khy", 1.2)],
-        "gy" => &[("gy", 0.0), ("j", 0.2), ("ky", 1.0)],
-        "nj" => &[("ny", 0.0)],
-        "njh" => &[("hny", 0.0), ("nyh", 0.6), ("ny", 0.4)],
-        "pj" => &[("py", 0.0)],
-        "hpj" => &[("phy", 0.0), ("py", 0.6), ("fy", 1.0)],
-        "bj" => &[("by", 0.0), ("py", 1.2)],
-        "mj" => &[("my", 0.0)],
-        "mhj" => &[("hmy", 0.0), ("mhy", 0.6), ("my", 0.6)],
-        "tr" => &[("tr", 0.0)],
-        _ => return None,
-    };
-    use Rime::*;
-    let (body, tone) = match rest.chars().next_back()? {
-        '-' if rest == "a-" => {
-            return Some(Sound {
-                onset: join(onset, tail),
-                rime: A,
-                tone: Tone::Low,
-            });
-        }
-        '.' => (&rest[..rest.len() - 1], Tone::Creaky),
-        ':' => (&rest[..rest.len() - 1], Tone::Heavy),
-        '\'' => (&rest[..rest.len() - 1], Tone::Stopped),
-        _ => (rest, Tone::Low),
-    };
-    let rime = match (body, tone == Tone::Stopped) {
-        ("a", false) if tone == Tone::Creaky => A,
-        ("a", false) => Ar,
-        ("i", false) => I,
-        ("u", false) => U,
-        ("ei", false) => E,
-        ("e", false) => Eh,
-        ("o", false) => Aw,
-        ("ou", false) => O,
-        ("an", _) => An,
-        ("in", _) => In,
-        ("un", _) => Un,
-        ("ein", _) => Ein,
-        ("oun", _) => One,
-        ("aun", _) => Aung,
-        ("ain", _) => Aing,
-        ("a", true) => At,
-        ("e", true) => Et,
-        ("i", true) => It,
-        ("u", true) => Ut,
-        ("ei", true) => Eik,
-        ("ou", true) => Ote,
-        ("au", true) => Auk,
-        ("ai", true) => Aik,
-        _ => return None,
-    };
-    Some(Sound {
-        onset: join(onset, tail),
-        rime,
-        tone,
-    })
+/// Cost of an unstressed syllable shrinking to a short "a".
+const SHRINK: Cost = 1.5;
+
+/// Latin spellings of a syllable written in Burmese.
+pub fn spellings(syllable: &str) -> Option<Vec<(String, Cost)>> {
+    Some(parse_burmese(syllable)?.spellings())
 }
 
-/// Latin spellings of a syllable given in Burmese script or as a phoneme.
-pub fn spellings(unit: &str) -> Option<Vec<(String, Cost)>> {
-    let sound = if unit.is_ascii() {
-        parse_phoneme(unit)
-    } else {
-        parse_burmese(unit)
-    }?;
-    Some(sound.spellings())
+/// Latin spellings of a syllable that has lost its vowel and tone, as every
+/// syllable but the last in a word can: ဘု in ဘုရား ("phayar").
+pub fn shrunk_spellings(syllable: &str) -> Option<Vec<(String, Cost)>> {
+    let onset = parse_burmese(syllable)?.onset;
+    Some(
+        onset
+            .into_iter()
+            .map(|(s, c)| (format!("{s}a"), c + SHRINK))
+            .collect(),
+    )
 }
 
 /// Lowest cost at which `latin` can be read as `burmese`, using only the
 /// spelling rules. `None` means the rules can't produce that spelling.
 pub fn reading_cost(latin: &str, burmese: &str) -> Option<Cost> {
     let mut reach: HashMap<usize, Cost> = HashMap::from([(0, 0.0)]);
-    for s in syllables(burmese)? {
-        let options = spellings(&s)?;
+    let syllables = syllables(burmese)?;
+    for (i, s) in syllables.iter().enumerate() {
+        let mut options = spellings(s)?;
+        if i + 1 < syllables.len() {
+            options.extend(shrunk_spellings(s)?);
+        }
         let mut next: HashMap<usize, Cost> = HashMap::new();
         for (&at, &cost) in &reach {
             for (o, c) in &options {
@@ -637,14 +550,9 @@ mod tests {
     }
 
     #[test]
-    fn reads_phonemes() {
-        let s = spellings("hpa-").unwrap();
-        assert!(s.iter().any(|(x, _)| x == "pha"));
-        assert!(
-            spellings("kyaun:")
-                .unwrap()
-                .iter()
-                .any(|(x, _)| x == "kyaung")
-        );
+    fn only_syllables_before_the_last_shrink() {
+        assert!(reading_cost("phayar", "ဘုရား").is_some());
+        assert!(reading_cost("zagar", "စကား").is_some());
+        assert!(reading_cost("kha", "ခု").is_none());
     }
 }

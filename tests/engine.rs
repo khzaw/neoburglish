@@ -3,27 +3,26 @@
 use neoburglish::{Engine, Model, Options, model::Word, normalize::normalize, spelling};
 
 fn model() -> Model {
-    let counts: &[(&str, f32, &[&str])] = &[
-        ("ok", -8.0, &[]),
-        ("ကောင်း", -5.0, &[]),
-        ("ကျပ်", -8.0, &[]),
-        ("ကျောင်း", -7.0, &[]),
-        ("ချက်", -7.0, &[]),
-        ("နေ", -4.0, &[]),
-        ("ပါ", -3.5, &[]),
-        ("ဘုရား", -8.0, &["hpa-", "ja:"]),
-        ("မင်း", -6.0, &[]),
-        ("မင်္ဂလာ", -7.0, &[]),
-        ("လာ", -5.0, &[]),
-        ("လား", -5.5, &[]),
-        ("သား", -7.0, &[]),
+    let counts: &[(&str, f32)] = &[
+        ("ok", -8.0),
+        ("ကောင်း", -5.0),
+        ("ကျပ်", -8.0),
+        ("ကျောင်း", -7.0),
+        ("ချက်", -7.0),
+        ("နေ", -4.0),
+        ("ပါ", -3.5),
+        ("ဘုရား", -8.0),
+        ("မင်း", -6.0),
+        ("မင်္ဂလာ", -7.0),
+        ("လာ", -5.0),
+        ("လား", -5.5),
+        ("သား", -7.0),
     ];
     let words: Vec<Word> = counts
         .iter()
-        .map(|(t, p, s)| Word {
+        .map(|(t, p)| Word {
             text: normalize(t),
             logp: *p,
-            sound: s.iter().map(|x| x.to_string()).collect(),
         })
         .collect();
     let id = |t: &str| words.iter().position(|w| w.text == normalize(t)).unwrap() as u32;
@@ -88,7 +87,7 @@ fn context_picks_the_tone() {
 }
 
 #[test]
-fn pronunciation_and_custom_beat_the_letters() {
+fn shrunk_syllables_and_customary_spellings_are_read() {
     assert_eq!(first("phayar"), "ဘုရား");
     assert_eq!(first("kyat"), "ကျပ်");
 }

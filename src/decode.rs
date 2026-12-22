@@ -62,6 +62,15 @@ enum Token {
     Latin,
 }
 
+/// One way to read a stretch of letters as a syllable.
+#[derive(Clone, Copy)]
+struct Match {
+    unit: u32,
+    cost: Cost,
+    /// The syllable is shrunk, so the word has to go on after it.
+    shrunk: bool,
+}
+
 #[derive(Clone, Copy)]
 struct Hyp {
     score: f32,
@@ -76,7 +85,7 @@ pub struct Engine {
     model: Model,
     options: Options,
     /// Latin spelling -> syllable units it can stand for.
-    by_spelling: HashMap<String, Vec<(u32, Cost)>>,
+    by_spelling: HashMap<String, Vec<Match>>,
     /// (trie node, syllable unit) -> trie node.
     trie: HashMap<(u32, u32), u32>,
     /// Words ending at each trie node.
@@ -113,9 +122,6 @@ impl Engine {
             if let Some(path) = spelling::syllables(&w.text) {
                 e.insert(&mut units, &path, id as u32);
             }
-            if !w.sound.is_empty() {
-                e.insert(&mut units, &w.sound, id as u32);
-            }
         }
         for (latin, id) in &model.customary {
             e.longest_customary = e.longest_customary.max(latin.len());
@@ -132,13 +138,19 @@ impl Engine {
         if let Some(&u) = units.get(s) {
             return Some(u);
         }
-        let options = spelling::spellings(s)?;
+        let (full, shrunk) = (spelling::spellings(s)?, spelling::shrunk_spellings(s)?);
         let u = self.unit_syllable.len() as u32;
         self.unit_syllable.push(None);
         units.insert(s.to_owned(), u);
-        for (latin, cost) in options {
-            if latin.len() <= MAX_SPELLING {
-                self.by_spelling.entry(latin).or_default().push((u, cost));
+        for (options, shrunk) in [(full, false), (shrunk, true)] {
+            for (latin, cost) in options {
+                if latin.len() <= MAX_SPELLING {
+                    self.by_spelling.entry(latin).or_default().push(Match {
+                        unit: u,
+                        cost,
+                        shrunk,
+                    });
+                }
             }
         }
         Some(u)
@@ -233,12 +245,12 @@ impl Engine {
         let spaced: Vec<bool> = (0..n).map(|i| i > 0 && at[i] != at[i - 1] + 1).collect();
         let word_end = |i: usize| (i + 1..n).find(|&j| spaced[j]).unwrap_or(n);
 
-        let matches: Vec<Vec<(u32, usize, Cost)>> = (0..n)
+        let matches: Vec<Vec<(usize, Match)>> = (0..n)
             .map(|i| {
                 let stop = word_end(i).min(i + MAX_SPELLING);
                 (i + 1..=stop)
                     .filter_map(|j| self.by_spelling.get(&letters[i..j]).map(|v| (j, v)))
-                    .flat_map(|(j, v)| v.iter().map(move |&(u, c)| (u, j, c)))
+                    .flat_map(|(j, v)| v.iter().map(move |&m| (j, m)))
                     .collect()
             })
             .collect();
@@ -305,7 +317,7 @@ impl Engine {
         &self,
         letters: &str,
         start: usize,
-        matches: &[Vec<(u32, usize, Cost)>],
+        matches: &[Vec<(usize, Match)>],
         spaced: &[bool],
         latin_end: usize,
     ) -> Vec<(Token, usize, Cost)> {
@@ -314,9 +326,9 @@ impl Engine {
             let slot = best.entry((t, end)).or_insert(c);
             *slot = slot.min(c);
         };
-        for &(unit, end, cost) in &matches[start] {
-            if let Some(s) = self.unit_syllable[unit as usize] {
-                add(Token::Syllable(s), end, cost);
+        for &(end, m) in &matches[start] {
+            if let (Some(s), false) = (self.unit_syllable[m.unit as usize], m.shrunk) {
+                add(Token::Syllable(s), end, m.cost);
             }
         }
         if self.options.language_data {
@@ -327,11 +339,13 @@ impl Engine {
                 } else {
                     0.0
                 };
-                for &(unit, end, c) in matches.get(at).map_or(&[][..], |v| v) {
-                    if let Some(&next) = self.trie.get(&(node, unit)) {
-                        let total = cost + c + gap;
-                        for &w in &self.word_ends[next as usize] {
-                            add(Token::Word(w), end, total);
+                for &(end, m) in matches.get(at).map_or(&[][..], |v| v) {
+                    if let Some(&next) = self.trie.get(&(node, m.unit)) {
+                        let total = cost + m.cost + gap;
+                        if !m.shrunk {
+                            for &w in &self.word_ends[next as usize] {
+                                add(Token::Word(w), end, total);
+                            }
                         }
                         stack.push((next, end, total));
                     }
