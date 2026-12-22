@@ -118,6 +118,6 @@ chosen by other people. Use the `-dev` files to improve the engine. Keep the
 
 The code is under the [MIT License](LICENSE). The language data it downloads is
 also under the MIT License; [data/README.md](data/README.md) lists the sources.
-The web page uses the Padauk font by SIL Global, under the
-[SIL Open Font License](web/page/Padauk-OFL.txt).
+The web page uses the Noto Sans Myanmar font, under the
+[SIL Open Font License](web/page/NotoSansMyanmar-OFL.txt).
 The optional [myX spelling pack](data/myx/README.md) is under CC BY-SA 4.0.
