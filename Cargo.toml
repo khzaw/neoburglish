@@ -1,0 +1,25 @@
+[package]
+name = "neoburglish"
+version = "0.1.0"
+edition = "2024"
+description = "Burglish (Latin-typed Burmese) to Unicode Burmese transliteration engine"
+publish = false
+default-run = "neoburglish"
+
+[lib]
+name = "neoburglish"
+
+[[bin]]
+name = "neoburglish"
+path = "src/bin/neoburglish.rs"
+
+[[bin]]
+name = "build-model"
+path = "src/bin/build_model.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[profile.dev]
+opt-level = 1
