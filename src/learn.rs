@@ -25,6 +25,9 @@ pub struct Settings {
     pub stretch: Cost,
     /// Chance that a sound is spelled in a way the first guess doesn't list.
     pub surprise: f64,
+    /// Chance that a sound is cut down to its consonants, as in "kg" for
+    /// "kaung" and "ny" for "nay".
+    pub shorthand: f64,
     /// Readings of each line that are taken into account.
     pub readings: usize,
     pub threads: usize,
@@ -34,10 +37,11 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             rounds: 2,
-            trust: 20.0,
+            trust: 60.0,
             voice: 200.0,
             stretch: 1.7,
             surprise: 0.1,
+            shorthand: 0.05,
             readings: 5,
             threads: 1,
         }
@@ -219,8 +223,14 @@ fn widen<K: Ord + Copy>(
                 })
                 .collect();
             let mut chance: BTreeMap<String, f64> = BTreeMap::new();
-            for (s, p) in chances(spellings.clone(), 1.0 - settings.surprise)
+            let usual = 1.0 - settings.surprise - settings.shorthand;
+            let clipped = spellings
+                .iter()
+                .flat_map(|(s, c)| clip(s).map(|short| (short, *c)))
+                .collect();
+            for (s, p) in chances(spellings.clone(), usual)
                 .chain(chances(near, settings.surprise))
+                .chain(chances(clipped, settings.shorthand))
             {
                 *chance.entry(s).or_default() += p;
             }
@@ -233,6 +243,14 @@ fn widen<K: Ord + Copy>(
             (*sound, wide)
         })
         .collect()
+}
+
+/// The two usual ways to shorten a spelling: without its vowels, and down to
+/// its last consonant.
+fn clip(spelling: &str) -> [String; 2] {
+    let consonants = spelling.replace(['a', 'e', 'i', 'o', 'u'], "");
+    let last = consonants.chars().next_back().map(String::from);
+    [consonants, last.unwrap_or_default()]
 }
 
 /// How different two spellings look. Vowels and "h" change most easily.

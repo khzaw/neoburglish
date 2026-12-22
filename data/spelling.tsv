@@ -1,0 +1,234 @@
+# How people spell each Burmese sound: <kind><tab><sound><tab><spelling:cost>...
+# Learned by src/bin/learn.rs from Latin names and titles in Wikidata (CC0).
+onset	က	k:0.2 g:2.1 kh:6.9 ky:6.9 c:6.1
+onset	ကှ	hk:1.2 k:1.7 kh:1.8 hg:2.2 g:2.7 gh:2.8 h:4.9 hhk:6.3 hkh:6.3 khh:6.9 ghk:7.0 hkr:7.0 hkw:7.0 hky:7.0 mhk:7.0 nhk:7.0 rhk:7.0 thk:7.0 whk:7.0
+onset	ကွ	kw:0.4 gw:1.5 w:3.4 hkw:6.1 khw:6.1 gkw:6.8 k:6.8 kkw:6.8 kyw:6.8 nkw:6.8 tkw:6.7
+onset	ကွှ	hkw:1.2 khw:1.8 kw:1.8 hgw:2.2 ghw:2.8 gw:2.8 w:3.7 hhkw:6.1 hkhw:6.1 khhw:6.7 hk:6.8 hkyw:6.8 hw:6.8
+onset	ကျ	ky:0.4 j:3.1 gy:1.5 ch:3.5 k:4.8 y:5.0 py:6.9
+onset	ကျှ	hky:1.5 khy:2.1 ky:2.1 hgy:2.5 hj:2.5 j:3.0 ghy:3.1 gy:3.1 jh:3.1 hch:3.5 y:4.0 ch:4.1 chh:4.1 hk:4.4 k:5.0 kh:5.0 h:5.6 hkhy:6.1 khhy:6.7 hkyw:6.8 hy:6.8
+onset	ကျွ	kyw:0.7 gyw:1.8 jw:1.8 chw:2.8 w:3.6 kw:3.8 hkyw:5.8 khyw:5.8 ky:6.5 yw:6.5 ghyw:6.8 hgyw:6.8 hjw:6.8 jhw:6.8 hkhyw:6.8 khhyw:6.8 byw:7.0 dyw:7.0 fyw:7.0 hyw:7.0 khw:7.0 kkw:7.0 lyw:7.0 myw:7.0 nyw:7.0 pyw:7.0 syw:7.0 tyw:7.0 wyw:7.0
+onset	ကျွှ	hkyw:1.5 khyw:2.1 kyw:2.1 hgyw:2.5 hjw:2.5 ghyw:3.1 gyw:3.1 jhw:3.1 jw:3.1 hchw:3.5 w:3.7 chhw:4.1 chw:4.1 hkw:4.4 khw:5.0 kw:5.0 hkhyw:5.9 khhyw:6.5 hky:6.5 hyw:6.5
+onset	ခ	kh:0.4 k:1.9 g:2.7 hk:2.9 h:5.4
+onset	ခှ	hkh:1.4 hk:1.9 kh:2.0 khh:2.0 k:2.4 hg:2.8 hhk:2.8 g:3.4 gh:3.4 h:4.2 hh:6.8 hkhw:6.8 hkhy:6.8
+onset	ခွ	khw:0.7 kw:1.5 gw:2.3 hkw:2.4 w:3.7 hkhw:6.1 khhw:6.1 hw:6.8 kh:6.8 khyw:6.8
+onset	ခွှ	hkhw:1.4 hkw:1.9 khhw:2.0 khw:2.0 kw:2.5 hgw:2.8 hhkw:2.8 ghw:3.4 gw:3.4 w:3.7 hhw:6.6 hkh:6.6 hkhyw:6.6
+onset	ချ	ch:0.3 ky:2.9 chy:3.8 khy:3.8 j:4.0 gy:2.8 kh:4.2 y:5.8 h:5.1
+onset	ချှ	hch:1.8 ch:2.4 chh:2.4 hky:2.4 hchy:3.0 hkhy:3.0 khy:3.0 ky:3.0 hgy:3.2 hj:3.2 chhy:3.6 chy:3.6 khhy:3.6 j:3.8 ghy:3.8 gy:3.8 hkh:3.8 jh:3.8 y:4.4 kh:4.4 khh:4.4 h:4.4 c:6.8 hchw:6.8 hh:6.8
+onset	ချွ	chw:1.1 kyw:1.7 chyw:2.3 khyw:2.3 gyw:2.5 jw:2.5 khw:3.1 w:3.6 chhw:6.0 hchw:6.0 hkyw:6.6 ch:6.7 hw:6.7
+onset	ချွှ	hchw:1.8 chhw:2.4 chw:2.4 hkyw:2.4 hchyw:3.0 hkhyw:3.0 khyw:3.0 kyw:3.0 hgyw:3.2 hjw:3.2 chhyw:3.6 chyw:3.6 khhyw:3.6 w:3.7 ghyw:3.8 gyw:3.8 hkhw:3.8 jhw:3.8 jw:3.8 khhw:4.4 khw:4.4 hch:6.6 hhw:6.6
+onset	ဂ	g:0.2 k:2.4 gh:6.4 hg:6.4 wg:6.8
+onset	ဂှ	hg:1.0 g:1.5 gh:1.6 hk:3.0 k:3.5 kh:3.6 h:4.9 hgh:6.2 ghh:6.8 hgw:6.9 hgy:6.9 hng:6.9 nhg:6.9
+onset	ဂွ	gw:0.2 kw:2.3 w:3.6 ghw:6.0 hgw:6.0 g:6.7 gkw:6.7 gnw:6.7 gyw:6.7 ngw:6.7 ghhw:7.0 hghw:7.0
+onset	ဂွှ	hgw:1.0 ghw:1.6 gw:1.6 hkw:3.0 khw:3.6 kw:3.6 w:3.7 hghw:6.0 ghhw:6.6 hg:6.7 hgyw:6.7 hngw:6.7 hw:6.7 nhgw:6.7
+onset	ဂျ	gy:0.7 j:1.0 g:3.3 y:4.4 ghy:6.4 hgy:6.4 hj:6.6 jh:6.6
+onset	ဂျှ	hgy:1.5 hj:1.7 ghy:2.1 gy:2.1 j:2.2 jh:2.3 hg:4.0 y:4.3 g:4.5 gh:4.6 h:5.6 hgyw:6.9 hy:6.9
+onset	ဂျွ	gyw:0.8 jw:1.0 gw:3.2 w:3.6 ghyw:6.0 hgyw:6.0 hjw:6.2 jhw:6.2 gy:6.6 ngyw:6.6 yw:6.6 j:6.8
+onset	ဂျွှ	hgyw:1.5 hjw:1.7 ghyw:2.1 gyw:2.1 jhw:2.3 jw:2.3 w:3.7 hgw:4.0 ghw:4.6 gw:4.6 hgy:6.7 hyw:6.7 hj:6.9 hw:6.9
+onset	ဃ	g:0.7 gh:0.9 h:4.4 hg:6.4 ghh:6.6 hgh:6.6
+onset	ဃှ	hg:1.3 hgh:1.5 g:1.9 gh:1.9 ghh:2.1 h:4.2 hgw:6.9 hgy:6.9 hng:6.9 nhg:6.9
+onset	ဃွ	gw:0.7 ghw:0.9 w:3.6 hgw:6.2 ghhw:6.4 hghw:6.4 g:6.8 gkw:6.8 gnw:6.8 gyw:6.8 ngw:6.8
+onset	ဃွှ	hgw:1.3 hghw:1.5 ghw:1.9 gw:1.9 ghhw:2.1 w:3.7 hg:6.8 hgyw:6.8 hngw:6.8 hw:6.8 nhgw:6.8 hgh:7.0 hhw:7.0
+onset	င	ng:0.2 ny:3.3 g:3.9 hng:6.2 ngh:6.2 nhg:6.2 y:5.6 gng:6.9 kng:6.9 n:6.9 ngb:6.9 ngd:6.9 ngg:6.9 ngj:6.9 ngk:6.9 ngl:6.9 ngm:6.9 ngn:6.9 ngp:4.5 ngr:6.9 ngs:6.9 ngt:6.9 ngw:6.9 ngy:6.9 ngz:6.9 nng:6.9 rng:6.9 wng:6.8 wngs:5.9
+onset	ငှ	hng:0.8 ng:1.5 nhg:1.6 g:3.8 hny:3.9 nhy:4.5 ny:4.5 ngh:6.5 hg:6.5 hn:6.5 hngw:6.5 y:6.7
+onset	ငွ	ngw:0.2 nyw:3.2 w:3.7 hngw:5.6 nhgw:5.6 gw:6.3 ng:6.3 ngkw:6.3 ngnw:6.3 ngyw:6.3 nw:6.3 hgw:6.8 ngb:6.8 ngd:6.8 ngg:6.8 ngh:6.8 ngj:6.8 ngk:6.8 ngl:6.8 ngm:6.8 ngn:6.8 ngp:6.8 ngr:6.8 ngs:6.8 ngt:6.8 ngy:6.8 ngz:6.8 nhw:6.8 nkw:6.8 nnw:6.8
+onset	ငွှ	hngw:0.9 ngw:1.5 nhgw:1.5 w:3.7 hnyw:3.9 nhyw:4.5 nyw:4.5 hgw:6.1 hng:6.1 hnw:6.1 gw:6.7 ng:6.7 ngkw:6.7 ngnw:6.7 ngyw:6.7 nhg:6.7 nhw:6.7 nw:6.7
+onset	ငျ	ny:0.3 ng:2.0 y:3.9 g:5.5 hny:6.1 nhy:6.1 gny:6.8 n:6.8 nby:6.8 ncy:6.8 ngy:6.8 nky:6.8 nmy:6.8 nny:6.8 npy:6.8 nyw:6.8 rny:6.8
+onset	ငျှ	hny:1.0 nhy:1.6 ny:1.6 hng:2.6 ng:3.2 nhg:3.2 y:3.8 g:5.4 hn:6.6 hnyw:6.6 hy:6.6
+onset	ငျွ	nyw:0.3 ngw:1.9 w:3.7 hnyw:5.6 nhyw:5.6 ngyw:6.3 nw:6.3 ny:6.3 yw:6.3 byw:6.8 dyw:6.8 fyw:6.8 gyw:6.8 hyw:6.8 kyw:6.8 lyw:6.8 myw:6.8 nhw:6.8 nkw:6.8 nnw:6.8 pyw:6.8 syw:6.8 tyw:6.8 wyw:6.8
+onset	ငျွှ	hnyw:1.0 nhyw:1.6 nyw:1.6 hngw:2.6 ngw:3.2 nhgw:3.2 w:3.7 hnw:6.3 hny:6.3 hyw:6.3 hbyw:6.8 hdyw:6.8 hfyw:6.8 hgyw:6.8 hkyw:6.8 hlyw:6.8 hmyw:6.8 hpyw:6.8 hsyw:6.8 htyw:6.8 ngyw:6.9 nhw:6.9 nhy:6.9 nw:6.9 ny:6.9 yw:6.9
+onset	စ	s:0.2 z:1.9 hs:7.0 sh:6.8
+onset	စှ	hs:1.2 s:1.7 sh:1.8 hz:2.2 z:2.7 zh:2.8 h:4.9 hhs:6.1 ghs:6.8 hsw:6.8 hsy:6.8 hts:6.8 mhs:6.8 yhs:6.8
+onset	စွ	sw:0.4 zw:1.4 w:3.7 hsw:5.9 shw:5.9 s:6.6 syw:6.6 hzw:6.9 zhw:6.9 hhsw:6.9
+onset	စွှ	hsw:1.2 shw:1.8 sw:1.8 hzw:2.2 zhw:2.8 zw:2.8 w:3.7 hhsw:5.9 hs:6.6 hsyw:6.6 hw:6.6
+onset	စျ	sy:0.7 z:0.9 y:4.2 hsy:6.1 shy:6.1 hz:6.3 zh:6.3 s:6.8 syw:6.8
+onset	စျှ	hsy:1.4 hz:1.6 shy:2.0 sy:2.0 z:2.2 zh:2.2 y:4.2 h:5.6 hs:6.9 hsyw:6.9 hy:6.9
+onset	စျွ	syw:0.7 zw:0.9 w:3.6 hsyw:5.9 shyw:5.9 hzw:6.1 zhw:6.1 sw:6.6 sy:6.6 yw:6.6 z:6.8
+onset	စျွှ	hsyw:1.4 hzw:1.6 shyw:2.0 syw:2.0 zhw:2.2 zw:2.2 w:3.7 hsw:6.7 hsy:6.7 hyw:6.7 hw:6.9 hz:6.9
+onset	ဆ	s:0.4 hs:1.6 z:2.4 sh:6.8 h:6.7
+onset	ဆှ	hs:1.4 hhs:1.7 s:1.8 sh:2.0 hz:2.6 z:3.1 zh:3.2 h:5.1 ghs:6.9 hsw:6.9 hsy:6.9 hts:6.9 mhs:6.9 yhs:6.9
+onset	ဆွ	sw:0.8 hsw:1.2 zw:2.1 w:3.7 shw:6.0 hhsw:6.3 s:6.7 syw:6.7 hw:6.9
+onset	ဆွှ	hsw:1.3 hhsw:1.6 shw:1.9 sw:1.9 hzw:2.5 zhw:3.1 zw:3.1 w:3.7 hs:6.6 hsyw:6.6 hw:6.6 hhs:6.9 hhw:6.9
+onset	ဇ	z:0.1 s:2.8 hz:6.4 zh:6.4 nz:6.8 wz:7.0
+onset	ဇှ	hz:1.0 z:1.5 zh:1.6 hs:3.0 s:3.5 sh:3.6 h:4.8 hzw:6.6
+onset	ဇွ	zw:0.2 sw:2.3 w:3.6 hzw:5.7 zhw:5.7 z:6.4 bw:6.9 dw:6.9 fw:6.9 gw:6.9 hw:6.9 jw:6.9 kw:6.9 lw:6.9 mw:6.9 nw:6.9 pw:6.9 rw:6.9 tw:6.9 vw:6.9 ww:6.9 yw:6.9 zh:6.9 zz:6.9
+onset	ဇွှ	hzw:1.0 zhw:1.6 zw:1.6 hsw:3.0 shw:3.6 sw:3.6 w:3.7 hw:6.4 hz:6.4 hbw:6.9 hdw:6.9 hfw:6.9 hgw:6.9 hhw:6.9 hjw:6.9 hkw:6.9 hlw:6.9 hmw:6.9 hnw:6.9 hpw:6.9 htw:6.9 hvw:6.9 hww:6.9 hyw:6.9
+onset	ဈ	z:0.5 s:1.3 hz:6.0 zh:6.0 :6.7 gz:6.7 nz:6.7 rz:6.7 tz:6.7 wz:6.7 yz:6.7 zw:6.7 zz:6.7 hs:6.8 sh:6.8
+onset	ဈှ	hz:1.2 z:1.7 zh:1.8 hs:2.0 s:2.5 sh:2.6 h:4.9 hzw:6.7 hhs:6.8
+onset	ဈွ	zw:0.5 sw:1.3 w:3.6 hzw:5.8 zhw:5.8 z:6.4 hsw:6.6 shw:6.6 bw:7.0 dw:7.0 fw:7.0 gw:7.0 hw:7.0 jw:7.0 kw:7.0 lw:7.0 mw:7.0 nw:7.0 pw:7.0 rw:7.0 tw:7.0 vw:7.0 ww:7.0 yw:7.0 zh:7.0 zz:7.0
+onset	ဈွှ	hzw:1.2 zhw:1.8 zw:1.8 hsw:2.0 shw:2.6 sw:2.6 w:3.7 hw:6.5 hz:6.5 hhsw:6.6
+onset	ည	ny:0.2 n:2.9 y:4.2 hny:6.5 nhy:6.5 nby:4.6 nt:6.9 t:5.2
+onset	ညှ	hny:0.9 nhy:1.5 ny:1.5 hn:3.4 y:3.7 n:3.9 nh:4.0 hnyw:6.6 hy:6.6
+onset	ညွ	nyw:0.2 nw:2.7 w:3.7 hnyw:5.5 nhyw:5.5 ngyw:6.2 ny:6.2 yw:6.2 byw:6.7 dyw:6.7 fyw:6.7 gyw:6.7 hyw:6.7 kyw:6.7 lyw:6.7 myw:6.7 ngw:6.7 nhw:6.7 nkw:6.7 nnw:6.7 pyw:6.7 syw:6.7 tyw:6.7 wyw:6.7
+onset	ညွှ	hnyw:0.9 nhyw:1.5 nyw:1.5 hnw:3.4 w:3.7 nhw:4.0 nw:4.0 hny:6.2 hyw:6.2 hbyw:6.7 hdyw:6.7 hfyw:6.7 hgyw:6.7 hkyw:6.7 hlyw:6.7 hmyw:6.7 hngw:6.7 hpyw:6.7 hsyw:6.7 htyw:6.7 ngyw:6.8 nhy:6.8 ny:6.8 yw:6.8
+onset	တ	t:0.2 d:1.9 wd:5.9 kh:6.9
+onset	တှ	ht:1.2 t:1.7 th:1.8 hd:2.2 d:2.7 dh:2.8 h:4.9 hht:6.3 hth:6.3 thh:6.9
+onset	တွ	tw:0.5 dw:1.4 w:3.6 htw:6.1 thw:5.8 t:6.8 tkw:6.3 trw:6.8 tyw:6.8 wtw:6.8 th:4.2
+onset	တွှ	htw:1.2 thw:1.8 tw:1.8 hdw:2.2 dhw:2.8 dw:2.8 w:3.7 hhtw:6.1 hthw:6.1 thhw:6.7 ht:6.8 htrw:6.8 htyw:6.8 hw:6.8
+onset	တျ	tr:0.9 ty:0.9 t:2.7 r:4.4 y:4.4 htr:6.2 hty:6.2 thr:6.2 thy:6.2 ntr:6.9 rty:6.9 str:6.9 tgy:6.9 tky:6.9 tpy:6.9 trw:6.9 tty:6.9 tyl:6.9 tyw:6.9
+onset	တျှ	htr:1.6 hty:1.6 thr:2.2 thy:2.2 tr:2.2 ty:2.2 ht:3.4 t:3.9 th:4.0 r:4.4 y:4.4 hhtr:6.2 hr:6.9 htrw:6.9 htyw:6.9 hy:6.9
+onset	တျွ	trw:0.9 tyw:0.9 tw:2.7 w:3.7 htrw:5.8 htyw:5.8 thrw:5.8 thyw:5.8 rw:6.5 tr:6.5 ty:6.5 yw:6.5 hhtrw:6.8 brw:7.0 byw:7.0 drw:7.0 dyw:7.0 fyw:7.0 gyw:7.0 hyw:7.0 kyw:7.0 lyw:7.0 myw:7.0 nyw:7.0 prw:7.0 pyw:7.0 syw:7.0 thw:7.0 tkw:7.0 tyl:7.0 wyw:7.0
+onset	တျွှ	htrw:1.6 htyw:1.6 thrw:2.2 thyw:2.2 trw:2.2 tyw:2.2 htw:3.4 w:3.7 thw:4.0 tw:4.0 hhtrw:5.9 htr:6.6 hty:6.6 hyw:6.6
+onset	ထ	ht:0.6 t:1.2 d:2.7 th:2.8 h:6.6 :4.6 l:5.1
+onset	ထှ	hht:1.3 ht:1.7 t:2.1 th:2.3 hd:2.7 hth:2.9 d:3.2 dh:3.3 thh:3.5 h:4.9 hh:6.7 hhtr:6.7 hhtw:6.7
+onset	ထွ	htw:0.8 tw:1.3 dw:2.2 thw:2.4 w:3.7 hhtw:6.1 hthw:6.1 ht:6.8 htrw:6.8 htyw:6.8 hw:6.8
+onset	ထွှ	hhtw:1.3 htw:1.7 thw:2.3 tw:2.3 hdw:2.7 hthw:2.9 dhw:3.3 dw:3.3 thhw:3.5 w:3.7 hht:6.5 hhtrw:6.5 hhw:6.5 ht:6.9 htrw:6.9 htyw:6.9 hw:6.9
+onset	ထျ	htr:0.7 tr:0.9 r:3.6 hhtr:5.8 thr:6.0 hr:6.5 ht:6.5 htrw:6.5 ntr:6.7 str:6.7 t:6.7 trw:6.7
+onset	ထျှ	hhtr:1.1 htr:1.3 thr:1.9 tr:1.9 r:3.7 hht:6.3 hhtrw:6.3 hr:6.5 ht:6.5 htrw:6.5 hhtw:6.8
+onset	ထျွ	htrw:0.7 trw:0.9 w:3.7 hhtrw:5.4 thrw:5.6 htr:6.1 htw:6.1 rw:6.3 tr:6.3 tw:6.3 hbrw:6.6 hdrw:6.6 hprw:6.6 hthw:6.6 htyw:6.6 brw:6.8 drw:6.8 prw:6.8 thw:6.8 tkw:6.8 tyw:6.8
+onset	ထျွှ	hhtrw:1.1 htrw:1.3 thrw:1.9 trw:1.9 w:3.7 hhtr:6.0 hhtw:6.0 htr:6.2 htw:6.2 hbrw:6.7 hdrw:6.7 hprw:6.7 hthw:6.7 htyw:6.7 rw:6.8 thr:6.8 thw:6.8 tr:6.8 tw:6.8
+onset	ဒ	d:0.2 t:2.4 dh:2.8 h:6.4 hd:6.7
+onset	ဒှ	hd:1.1 d:1.6 dh:1.7 hdh:3.0 ht:3.1 t:3.6 dhh:3.6 th:3.7 h:4.7 hdr:6.7 hdw:6.7 hdy:6.7
+onset	ဒွ	dw:0.4 dhw:2.3 tw:2.4 w:3.6 hdw:5.8 d:6.5 drw:6.5 dyw:6.5 dhhw:6.8 hdhw:6.8 bw:7.0 dh:7.0 dl:7.0 dm:7.0 dr:7.0 ds:7.0 dy:7.0 fw:7.0 gw:7.0 hw:7.0 jw:7.0 kw:7.0 lw:7.0 mw:7.0 nw:7.0 pw:7.0 rw:7.0 sw:7.0 vw:7.0 ww:7.0 yw:7.0 zw:7.0
+onset	ဒွှ	hdw:1.1 dhw:1.7 dw:1.7 hdhw:3.0 htw:3.1 dhhw:3.6 w:3.7 thw:3.7 tw:3.7 hd:6.6 hdrw:6.6 hdyw:6.6 hw:6.6
+onset	ဒျ	dr:0.5 dy:1.5 d:2.5 r:4.0 y:5.0 dhr:5.8 hdr:5.8 drw:6.4 ndr:6.4 ydr:6.4 dhy:6.8 hdy:6.8 br:7.0 cr:7.0 dh:7.0 dl:7.0 dm:7.0 ds:7.0 dw:7.0 fr:7.0 gr:7.0 hr:7.0 kr:7.0 mr:7.0 pr:7.0 rr:7.0 sr:7.0 tr:7.0 wr:7.0
+onset	ဒျှ	hdr:1.2 dhr:1.8 dr:1.8 hdy:2.2 dhy:2.8 dy:2.8 hd:3.2 d:3.8 dh:3.8 r:4.0 y:5.0 hdrw:6.4 hr:6.4 hydr:6.4 hbr:6.9 hdh:6.9 hdw:6.9 hkr:6.9 hpr:6.9 htr:6.9 ndr:6.9 ydr:6.9
+onset	ဒျွ	drw:0.5 dyw:1.5 dw:2.5 w:3.7 dhrw:5.4 hdrw:5.4 dr:6.0 rw:6.0 dhyw:6.4 hdyw:6.4 brw:6.5 dhw:6.5 prw:6.5 trw:6.5
+onset	ဒျွှ	hdrw:1.2 dhrw:1.8 drw:1.8 hdyw:2.2 dhyw:2.8 dyw:2.8 hdw:3.2 w:3.7 dhw:3.8 dw:3.8 hdr:6.1 hbrw:6.6 hdhw:6.6 hprw:6.6 htrw:6.6 dhr:6.7 dr:6.7 rw:6.7
+onset	န	n:0.0 nb:5.4 nn:5.1 kh:6.0
+onset	နှ	hn:0.7 n:1.5 nh:1.6 h:5.1 nhn:6.6 nn:6.6
+onset	နွ	nw:0.1 w:3.7 hnw:6.0 nhw:6.0 gnw:6.7 n:6.7 ngw:6.7 nkw:6.7 nnw:6.7 nyw:6.7
+onset	နွှ	hnw:0.9 nhw:1.5 nw:1.5 w:3.7 hn:6.6 hngw:6.6 hnyw:6.6 hw:6.6
+onset	ပ	p:0.3 b:1.5 hp:6.6 py:4.4 h:6.1 m:5.5 w:6.4
+onset	ပှ	hp:1.2 p:1.8 ph:1.8 hb:2.0 b:2.6 bh:2.6 h:4.9 hhp:6.2 hph:6.2 phh:6.8 ghp:6.9 hpr:6.9 hpw:6.9 hpy:6.9 mhp:6.9 nhp:6.9 rhp:6.9 thp:6.9 whp:6.9 yhp:6.9
+onset	ပွ	pw:0.5 bw:1.3 w:3.7 hpw:6.0 phw:6.0 p:6.6 prw:6.6 pyw:6.6 bhw:6.8 hbw:6.8 hhpw:7.0 hphw:7.0 phhw:7.0
+onset	ပွှ	hpw:1.2 phw:1.8 pw:1.8 hbw:2.0 bhw:2.6 bw:2.6 w:3.7 hhpw:6.1 hphw:6.1 phhw:6.7 hp:6.7 hprw:6.7 hpyw:6.7 hw:6.7 hbhw:6.9
+onset	ပျ	py:0.4 by:1.7 pr:3.0 y:4.1 hpy:6.4 phy:6.4 r:6.4 my:6.8 ny:6.5 ry:4.6 nby:5.1 ngy:4.6
+onset	ပျှ	hpy:1.3 phy:1.9 py:1.9 hby:2.1 bhy:2.7 by:2.7 hpr:3.3 y:3.7 phr:3.9 pr:3.9 hhpy:6.0 hphy:6.0 r:6.1 phhy:6.6 ghpy:6.7 hp:6.7 hpyw:6.7 hy:6.7 nhpy:6.7
+onset	ပျွ	pyw:0.6 byw:1.4 prw:2.6 w:3.7 hpyw:5.6 phyw:5.6 pw:6.2 py:6.2 yw:6.2 bhyw:6.4 hbyw:6.4 hhpyw:6.6 hphyw:6.6 phhyw:6.6 dyw:6.8 fyw:6.8 gyw:6.8 hyw:6.8 kyw:6.8 lyw:6.8 myw:6.8 nyw:6.8 phw:6.8 syw:6.8 tyw:6.8 wyw:6.8
+onset	ပျွှ	hpyw:1.3 phyw:1.9 pyw:1.9 hbyw:2.1 bhyw:2.7 byw:2.7 hprw:3.3 w:3.7 phrw:3.9 prw:3.9 hhpyw:5.7 hphyw:5.7 phhyw:6.3 hpw:6.4 hpy:6.4 hyw:6.4 hdyw:6.9 hfyw:6.9 hgyw:6.9 hkyw:6.9 hlyw:6.9 hmyw:6.9 hnyw:6.9 hphw:6.9 hsyw:6.9 htyw:6.9
+onset	ဖ	ph:1.1 p:1.6 f:2.0 b:2.6 hp:1.6 h:4.8 hph:6.5 phh:6.5
+onset	ဖှ	hph:1.7 hf:2.3 hp:2.3 ph:2.3 phh:2.3 p:2.8 f:2.8 fh:2.9 hb:3.1 hhp:3.1 b:3.6 bh:3.7 h:4.3 hh:6.8 hphw:6.8 hphy:6.8
+onset	ဖွ	phw:1.1 fw:1.7 pw:1.7 bw:2.5 hpw:2.5 w:3.6 hphw:6.0 phhw:6.0 fhw:6.6 hfw:6.6 hw:6.7 ph:6.7 phrw:6.7 phyw:6.7
+onset	ဖွှ	hphw:1.7 hfw:2.3 hpw:2.3 phhw:2.3 phw:2.3 fhw:2.9 fw:2.9 pw:2.9 hbw:3.1 hhpw:3.1 w:3.7 bhw:3.7 bw:3.7 hhw:6.6 hph:6.6 hphyw:6.6
+onset	ဖျ	phy:0.9 py:1.9 fy:2.4 by:2.2 hpy:2.1 ph:3.5 y:4.1 hphy:6.3 phhy:6.3 hy:7.0 phyw:7.0 h:7.0 nhpy:6.0 th:4.5
+onset	ဖျှ	hphy:1.6 hpy:2.2 phhy:2.2 phy:2.2 hfy:2.6 py:2.8 hby:3.0 hhpy:3.0 fhy:3.2 fy:3.2 bhy:3.6 by:3.6 y:3.7 hph:3.8 ph:4.4 phh:4.4 hphyw:6.5 h:6.6
+onset	ဖျွ	phyw:1.0 pyw:1.6 fyw:2.0 byw:2.4 hpyw:2.4 phw:3.2 w:3.7 hphyw:5.6 phhyw:5.6 hyw:6.3 phy:6.3 fhyw:6.6 hfyw:6.6 bhyw:6.8 chyw:6.8 dhyw:6.8 ghyw:6.8 khyw:6.8 mhyw:6.8 nhyw:6.8 phhw:6.8 phrw:6.8 shyw:6.8 thyw:6.8 pw:6.9 py:6.9 yw:6.9
+onset	ဖျွှ	hphyw:1.6 hpyw:2.2 phhyw:2.2 phyw:2.2 hfyw:2.6 pyw:2.8 hbyw:3.0 hhpyw:3.0 fhyw:3.2 fyw:3.2 bhyw:3.6 byw:3.6 w:3.7 hphw:3.8 phhw:4.4 phw:4.4 hphy:6.3 hchyw:6.8 hkhyw:6.8 hpw:6.9 hpy:6.9 hyw:6.9 phhy:6.9 phy:6.9
+onset	ဗ	b:0.3 v:2.1 p:2.7 bh:6.1 hb:6.1 :6.7 bl:6.7 br:6.7 bt:6.7 bw:6.7 by:6.7 gb:6.7 kb:6.7 mb:6.7 nb:6.7 rb:6.7 tb:6.7 wb:6.7 yb:6.7
+onset	ဗှ	hb:1.1 b:1.6 bh:1.7 hv:2.7 v:3.2 hp:3.3 vh:3.3 p:3.8 ph:3.9 h:4.9 hbh:6.0 bhh:6.6 hbr:6.7 hbw:6.7 hby:6.7
+onset	ဗွ	bw:0.4 vw:2.0 pw:2.5 w:3.6 bhw:5.8 hbw:5.8 b:6.5 brw:6.5 byw:6.5 bhhw:6.8 hbhw:6.8 bh:7.0 bl:7.0 br:7.0 bt:7.0 by:7.0 dw:7.0 fw:7.0 gw:7.0 hw:7.0 jw:7.0 kw:7.0 lw:7.0 mw:7.0 nw:7.0 rw:7.0 sw:7.0 tw:7.0 ww:7.0 yw:7.0 zw:7.0
+onset	ဗွှ	hbw:1.1 bhw:1.7 bw:1.7 hvw:2.7 hpw:3.3 vhw:3.3 vw:3.3 w:3.7 phw:3.9 pw:3.9 hbhw:5.9 bhhw:6.5 hb:6.6 hbrw:6.6 hbyw:6.6 hw:6.6
+onset	ဗျ	by:0.3 br:2.4 py:2.4 y:3.7 bhy:5.8 hby:5.8 r:5.9 b:6.5 byw:6.5 gby:6.5 nby:6.5
+onset	ဗျှ	hby:1.1 bhy:1.7 by:1.7 hbr:3.1 hpy:3.1 bhr:3.7 br:3.7 phy:3.7 py:3.7 y:3.8 r:5.9 hb:6.4 hbyw:6.4 hy:6.4 gby:6.9 hbh:6.9 hbw:6.9 hdy:6.9 hfy:6.9 hgy:6.9 hky:6.9 hly:6.9 hmy:6.9 hny:6.9 hsy:6.9 hty:6.9 nby:6.9
+onset	ဗျွ	byw:0.4 brw:2.4 pyw:2.4 w:3.7 bhyw:5.4 hbyw:5.4 bw:6.1 by:6.1 yw:6.1 bhw:6.6 dyw:6.6 fyw:6.6 gyw:6.6 hyw:6.6 kyw:6.6 lyw:6.6 myw:6.6 nyw:6.6 syw:6.6 tyw:6.6 wyw:6.6
+onset	ဗျွှ	hbyw:1.1 bhyw:1.7 byw:1.7 hbrw:3.1 hpyw:3.1 bhrw:3.7 brw:3.7 phyw:3.7 pyw:3.7 w:3.7 hbw:6.2 hby:6.2 hyw:6.2 hbhw:6.7 hdyw:6.7 hfyw:6.7 hgyw:6.7 hkyw:6.7 hlyw:6.7 hmyw:6.7 hnyw:6.7 hsyw:6.7 htyw:6.7 bhw:6.8 bhy:6.8 bw:6.8 by:6.8 yw:6.8
+onset	ဘ	b:0.5 bh:1.8 p:2.5 ph:2.9 h:5.1 hb:6.3 :7.0 nb:7.0 k:6.4 s:6.7 hp:6.9
+onset	ဘှ	hb:1.3 b:1.8 bh:1.9 hbh:2.1 bhh:2.7 hp:3.3 hph:3.5 p:3.8 ph:3.9 phh:4.1 h:4.4 hbr:6.7 hbw:6.7 hby:6.7
+onset	ဘွ	bw:0.6 bhw:1.5 pw:2.7 phw:2.9 w:3.7 hbw:5.9 b:6.5 brw:6.5 byw:6.5 bhhw:6.7 hbhw:6.7
+onset	ဘွှ	hbw:1.3 bhw:1.9 bw:1.9 hbhw:2.1 bhhw:2.7 hpw:3.3 hphw:3.5 w:3.7 phw:3.9 pw:3.9 phhw:4.1 hb:6.6 hbrw:6.6 hbyw:6.6 hw:6.6
+onset	ဘျ	by:0.4 br:2.4 py:2.4 y:3.7 bhy:5.7 hby:5.7 r:5.8 b:6.4 byw:6.4 gby:6.4 nby:6.4 bh:6.9 bl:6.9 bt:6.9 bw:6.9 cy:6.9 dy:6.9 fy:6.9 gy:6.9 hy:6.9 ky:6.9 ly:6.9 my:6.9 ny:6.9 ry:6.9 sy:6.9 ty:6.9 vy:6.9 wy:6.9 yy:6.9
+onset	ဘျှ	hby:1.1 bhy:1.7 by:1.7 hbr:3.1 hpy:3.1 bhr:3.7 br:3.7 phy:3.7 py:3.7 y:3.8 r:5.9 hb:6.4 hbyw:6.4 hy:6.4 gby:6.9 hbh:6.9 hbw:6.9 hdy:6.9 hfy:6.9 hgy:6.9 hky:6.9 hly:6.9 hmy:6.9 hny:6.9 hsy:6.9 hty:6.9 nby:6.9
+onset	ဘျွ	byw:0.4 brw:2.4 pyw:2.4 w:3.7 bhyw:5.4 hbyw:5.4 bw:6.1 by:6.1 yw:6.1 bhw:6.6 dyw:6.6 fyw:6.6 gyw:6.6 hyw:6.6 kyw:6.6 lyw:6.6 myw:6.6 nyw:6.6 syw:6.6 tyw:6.6 wyw:6.6
+onset	ဘျွှ	hbyw:1.1 bhyw:1.7 byw:1.7 hbrw:3.1 hpyw:3.1 bhrw:3.7 brw:3.7 phyw:3.7 pyw:3.7 w:3.7 hbw:6.2 hby:6.2 hyw:6.2 hbhw:6.7 hdyw:6.7 hfyw:6.7 hgyw:6.7 hkyw:6.7 hlyw:6.7 hmyw:6.7 hnyw:6.7 hsyw:6.7 htyw:6.7 bhw:6.8 bhy:6.8 bw:6.8 by:6.8 yw:6.8
+onset	မ	m:0.0 :7.0 w:6.9 th:6.0 nz:6.0
+onset	မှ	hm:0.8 m:1.3 mh:1.5 h:5.1 ghm:6.9 hmw:6.9 hmy:6.9 hnm:6.9 thm:6.9
+onset	မွ	mw:0.1 w:3.6 hmw:5.8 mhw:5.8 m:6.5 myw:6.5 bw:7.0 dw:7.0 fw:7.0 gw:7.0 hw:7.0 jw:7.0 kw:7.0 lw:7.0 mb:7.0 md:7.0 mg:7.0 mh:7.0 mk:7.0 ml:7.0 mm:7.0 mn:7.0 mp:7.0 mr:7.0 ms:7.0 mt:7.0 my:7.0 nw:7.0 pw:7.0 rw:7.0 sw:7.0 tw:7.0 vw:7.0 ww:7.0 yw:7.0 zw:7.0
+onset	မွှ	hmw:0.9 mhw:1.5 mw:1.5 w:3.7 hm:6.5 hmyw:6.5 hw:6.5
+onset	မျ	my:0.0 y:4.6 hmy:4.9 mhy:6.9
+onset	မျှ	hmy:0.9 mhy:1.5 my:1.4 y:3.7 hm:6.5 hmyw:6.5 hy:6.5 gmy:7.0 hby:7.0 hdy:7.0 hfy:7.0 hgy:7.0 hky:7.0 hly:7.0 hmw:7.0 hny:7.0 hpy:7.0 hsy:7.0 hty:7.0 mmy:7.0 nmy:7.0 rmy:7.0
+onset	မျွ	myw:0.1 w:3.7 hmyw:5.4 mhyw:5.4 mw:6.0 my:6.1 yw:6.1 byw:6.6 dyw:6.6 fyw:6.6 gyw:6.6 hyw:6.6 kyw:6.6 lyw:6.6 mhw:6.6 nyw:6.6 pyw:6.6 syw:6.6 tyw:6.6 wyw:6.6
+onset	မျွှ	hmyw:0.8 mhyw:1.4 myw:1.4 w:3.7 hmw:6.1 hmy:6.1 hyw:6.1 hbyw:6.6 hdyw:6.6 hfyw:6.6 hgyw:6.6 hkyw:6.6 hlyw:6.6 hnyw:6.6 hpyw:6.6 hsyw:6.6 htyw:6.6 mhw:6.7 mhy:6.7 mw:6.7 my:6.7 yw:6.7
+onset	ယ	y:0.1 hy:6.5 yh:6.5
+onset	ယှ	sh:0.6 hy:2.2 hly:2.4 ly:2.8 y:2.8 h:4.1 s:6.0 gsh:6.7 nsh:6.7 shw:6.7 shy:6.7 hs:7.0
+onset	ယွ	yw:0.1 w:3.6 hyw:6.0 byw:6.7 dyw:6.7 fyw:6.7 gyw:6.7 kyw:6.7 lyw:6.7 myw:6.7 nyw:6.7 pyw:6.7 syw:6.7 tyw:6.7 wyw:6.7 y:6.7
+onset	ယွှ	shw:0.6 hyw:2.2 hlyw:2.4 lyw:2.8 yw:3.0 w:3.7 sw:5.7 gshw:6.4 hw:6.4 sh:6.4 shyw:6.4 hsw:6.8 bhw:6.9 chw:6.9 dhw:6.9 fhw:6.9 ghw:6.9 hhw:6.9 jhw:6.9 khw:6.9 lhw:6.9 mhw:6.9 nhw:6.9 phw:6.9 shy:6.9 syw:6.9 thw:6.9 vhw:6.9 whw:6.9 zhw:6.9
+onset	ယျ	y:0.1 hy:6.3 yh:6.3 :7.0 by:7.0 cy:7.0 dy:7.0 fy:7.0 gy:7.0 ky:7.0 ly:7.0 my:7.0 ny:7.0 py:7.0 ry:7.0 sy:7.0 ty:7.0 vy:7.0 wy:7.0 yb:7.0 yk:7.0 yl:7.0 ym:7.0 yn:7.0 yp:7.0 ys:7.0 yt:7.0 yw:7.0 yy:7.0 yz:7.0
+onset	ယျှ	sh:0.6 hy:2.2 hly:2.4 ly:2.8 y:2.8 h:4.1 s:6.0 gsh:6.7 nsh:6.7 shw:6.7 shy:6.7 hs:7.0
+onset	ယျွ	yw:0.1 w:3.6 hyw:6.0 byw:6.7 dyw:6.7 fyw:6.7 gyw:6.7 kyw:6.7 lyw:6.7 myw:6.7 nyw:6.7 pyw:6.7 syw:6.7 tyw:6.7 wyw:6.7 y:6.7
+onset	ယျွှ	shw:0.6 hyw:2.2 hlyw:2.4 lyw:2.8 yw:3.0 w:3.7 sw:5.7 gshw:6.4 hw:6.4 sh:6.4 shyw:6.4 hsw:6.8 bhw:6.9 chw:6.9 dhw:6.9 fhw:6.9 ghw:6.9 hhw:6.9 jhw:6.9 khw:6.9 lhw:6.9 mhw:6.9 nhw:6.9 phw:6.9 shy:6.9 syw:6.9 thw:6.9 vhw:6.9 whw:6.9 zhw:6.9
+onset	ရ	y:0.4 r:1.4 my:4.7 h:6.1 n:5.5 nby:6.2
+onset	ရှ	sh:0.4 hy:2.5 hly:2.7 ly:3.1 y:2.9 h:4.3 s:6.3 gsh:7.0 nsh:7.0 shw:7.0 shy:7.0 t:5.4
+onset	ရွ	yw:0.4 rw:1.3 w:3.9 hyw:6.5
+onset	ရွှ	shw:0.3 hyw:2.6 hlyw:2.8 lyw:3.2 yw:3.4 w:4.0 sw:6.1 gshw:6.8 hw:6.7 sh:6.6 shyw:6.8
+onset	လ	l:0.0
+onset	လှ	hl:0.4 l:1.9 lh:2.0 h:5.4 nhl:6.9 b:5.5 kh:5.3
+onset	လွ	lw:0.1 w:3.7 hlw:5.9 lhw:5.9 l:6.6 lyw:6.6 dw:7.0 mw:7.0 yw:6.9
+onset	လွှ	hlw:0.9 lhw:1.5 lw:1.5 w:3.7 hl:6.5 hlyw:6.5 hw:6.5 hbw:7.0 hdw:7.0 hfw:7.0 hgw:7.0 hhw:7.0 hjw:7.0 hkw:7.0 hly:7.0 hmw:6.7 hnw:7.0 hpw:7.0 hsw:7.0 htw:7.0 hvw:7.0 hww:7.0 hyw:7.0 hzw:7.0
+onset	လျ	ly:0.8 y:1.1 l:2.1 hly:6.1 hy:6.5 yh:6.5 lyw:6.7
+onset	လျှ	sh:0.6 hy:2.2 hly:2.4 ly:2.8 y:2.8 h:4.1 s:6.0 gsh:6.7 nsh:6.7 shw:6.7 shy:6.7
+onset	လျွ	lyw:0.8 yw:1.2 lw:2.2 w:3.6 hlyw:5.8 hyw:6.2 ly:6.5 byw:6.9 dyw:6.9 fyw:6.9 gyw:6.9 kyw:6.9 myw:6.9 nyw:6.9 pyw:6.9 syw:6.9 tyw:6.9 wyw:6.9 y:6.9 lhw:7.0
+onset	လျွှ	shw:0.6 hyw:2.2 hlyw:2.4 lyw:2.8 yw:3.0 w:3.7 sw:5.7 gshw:6.4 hw:6.4 sh:6.4 shyw:6.4 hsw:6.8 bhw:6.9 chw:6.9 dhw:6.9 fhw:6.9 ghw:6.9 hhw:6.9 jhw:6.9 khw:6.9 lhw:6.9 mhw:6.9 nhw:6.9 phw:6.9 shy:6.9 syw:6.9 thw:6.9 vhw:6.9 whw:6.9 zhw:6.9
+onset	ဝ	w:0.0
+onset	ဝှ	hw:0.9 w:1.4 wh:1.5 h:4.9 hhw:6.5
+onset	ဝွ	ww:0.1 w:3.6 hww:5.8 whw:5.8 wtw:6.4 wyw:6.4 bw:6.9 dw:6.9 fw:6.9 gw:6.9 hw:6.9 jw:6.9 kw:6.9 lw:6.9 mw:6.9 nw:6.9 pw:6.9 rw:6.9 sw:6.9 tw:6.9 vw:6.9 wb:6.9 wd:6.9 wg:6.9 wh:6.9 wk:6.9 wl:6.9 wm:6.9 wn:6.9 wp:6.9 wr:6.9 ws:6.9 wt:6.9 wy:6.9 wz:6.9 yw:6.9 zw:6.9
+onset	ဝွှ	hww:0.9 whw:1.5 ww:1.5 w:3.7 hw:6.5 hbw:7.0 hdw:7.0 hfw:7.0 hgw:7.0 hhw:7.0 hjw:7.0 hkw:7.0 hlw:7.0 hmw:7.0 hnw:7.0 hpw:7.0 hsw:7.0 htw:7.0 hvw:7.0 hyw:7.0 hzw:7.0
+onset	သ	th:0.1 d:3.7 t:3.5 s:3.4 h:5.6
+onset	သှ	hth:1.2 th:1.8 thh:1.8 hd:3.0 ht:3.1 hs:3.4 d:3.5 dh:3.6 t:3.7 s:3.9 h:3.9 sh:4.0 hh:6.7 hthw:6.7
+onset	သွ	thw:0.4 dw:2.3 tw:2.5 sw:2.7 w:3.7 hthw:5.9 thhw:5.9 hw:6.6 th:6.6 thrw:6.6 thyw:6.6 htw:7.0
+onset	သွှ	hthw:1.2 thhw:1.8 thw:1.8 hdw:3.0 htw:3.1 hsw:3.4 dhw:3.6 dw:3.6 w:3.7 tw:3.7 shw:4.0 sw:4.0 hhw:6.4 hth:6.4 hhtw:6.8 hbhw:6.9 hchw:6.9 hdhw:6.9 hghw:6.9 hkhw:6.9 hphw:6.9 htrw:6.9 htyw:6.9
+onset	သျ	thy:1.0 sh:1.4 ty:1.4 y:4.0 h:4.8 hty:6.6 s:6.6 hy:6.9 th:6.9 thyw:6.9
+onset	သျှ	sh:0.6 hy:2.2 hly:2.4 ly:2.8 y:2.8 h:4.1 s:6.0 gsh:6.7 nsh:6.7 shw:6.7 shy:6.7 hs:7.0
+onset	သျွ	thyw:1.0 shw:1.4 tyw:1.4 w:3.7 htyw:6.3 sw:6.3 hyw:6.6 thw:6.6 thy:6.6 gshw:7.0 hw:7.0 sh:7.0 shyw:7.0 tw:7.0 ty:7.0 yw:7.0
+onset	သျွှ	shw:0.6 hyw:2.2 hlyw:2.4 lyw:2.8 yw:3.0 w:3.7 sw:5.7 gshw:6.4 hw:6.4 sh:6.4 shyw:6.4 hsw:6.8 bhw:6.9 chw:6.9 dhw:6.9 fhw:6.9 ghw:6.9 hhw:6.9 jhw:6.9 khw:6.9 lhw:6.9 mhw:6.9 nhw:6.9 phw:6.9 shy:6.9 syw:6.9 thw:6.9 vhw:6.9 whw:6.9 zhw:6.9
+onset	ဟ	h:0.1 :6.6 hh:6.6 th:6.9
+onset	ဟှ	hh:0.6 h:1.1 :6.7 bhh:6.8 chh:6.8 dhh:6.8 ghh:6.8 hbh:6.8 hch:6.8 hdh:6.8 hgh:6.8 hhk:6.8 hhp:6.8 hhs:6.8 hht:6.8 hhw:6.8 hkh:6.8 hph:6.8 hth:6.8 khh:6.8 phh:6.8 thh:6.8
+onset	ဟွ	hw:0.1 w:3.7 hhw:6.4 shw:7.0
+onset	ဟွှ	hhw:0.6 hw:1.2 w:3.6 bhhw:6.8 chhw:6.8 dhhw:6.8 ghhw:6.8 hbhw:6.8 hchw:6.8 hdhw:6.8 hghw:6.8 hh:6.8 hhkw:6.8 hhpw:6.8 hhsw:6.8 hhtw:6.8 hkhw:6.8 hphw:6.8 hthw:6.8 khhw:6.8 phhw:6.8 thhw:6.8
+onset	အ	:0.0 m:7.0 hl:6.7
+onset	အှ	h:0.5 :1.1 hh:6.3
+onset	အွ	w:0.1 hw:6.3 wh:6.3 :7.0 bw:7.0 dw:7.0 fw:7.0 gw:7.0 jw:7.0 kw:7.0 lw:7.0 mw:7.0 nw:7.0 pw:7.0 rw:7.0 sw:7.0 tw:7.0 vw:7.0 wb:7.0 wd:7.0 wg:7.0 wk:7.0 wl:7.0 wm:7.0 wn:7.0 wp:7.0 wr:7.0 ws:7.0 wt:7.0 ww:7.0 wy:7.0 wz:7.0 yw:7.0 zw:7.0
+onset	အွှ	hw:0.9 w:1.4 wh:1.5 h:4.9 hhw:6.5
+ending	အ-	a:0.0 :4.5 ea:6.6
+ending	အ	a:0.3 ah:2.7 ar:2.9 :3.3 u:3.7 r:6.4 h:6.3 i:6.4 ad:6.7 aw:5.5 it:5.5
+ending	အ့	a:1.3 at:1.5 ah:1.7 ar:3.2 art:3.4 :3.5 arh:3.6 t:4.2 u:4.2 h:4.4 ut:4.4 uh:4.6 r:6.0 rt:6.8 rh:7.0
+ending	အး	a:0.5 ah:2.5 ar:2.5 :2.9 arr:3.2 u:3.5 r:5.1 h:5.3 rr:6.7 e:6.9 i:6.9 o:6.9
+ending	အာ	ar:0.4 a:1.6 ah:3.3 aa:3.9 r:4.3 :4.9 h:6.2
+ending	အာ့	ar:1.7 art:1.9 a:2.0 arh:2.1 at:2.2 ah:2.4 aa:3.5 aat:3.7 r:3.9 aah:3.9 t:4.4 rt:4.4 h:4.6 rh:4.6 :4.6
+ending	အား	ar:0.8 a:1.3 arr:2.4 ah:2.9 aa:3.5 r:3.8 :4.6 rr:4.9 h:5.8 air:6.7
+ending	အီ	i:0.5 ee:2.1 e:2.5 ei:3.0 y:3.3 :3.4
+ending	အီ့	i:1.1 it:2.0 ih:2.3 ee:2.9 eet:3.1 e:3.2 eeh:3.3 et:3.2 ei:3.7 eh:3.7 eit:3.9 y:4.1 eih:4.1 :4.2 yt:4.3 t:4.4 yh:4.5 h:4.6 ea:5.9
+ending	အီး	ee:1.1 i:0.7 e:3.1 y:3.7 :3.7 ie:3.7 it:6.9
+ending	အူ	u:0.3 oo:2.4 uu:3.0 :3.6 ou:3.7 a:6.0
+ending	အူ့	u:0.8 ut:2.0 uh:2.3 oo:3.1 oot:3.3 ooh:3.5 uu:3.1 uut:3.9 uuh:4.1 :4.3 ou:4.4 t:4.5 out:4.6 h:4.7 ouh:4.8 e:5.3 utk:5.1
+ending	အူး	oo:1.8 u:0.3 uu:3.1 :4.3 ue:4.4 ohn:5.9
+ending	အေ	ay:1.2 e:0.8 ae:2.9 ey:3.6 ai:3.4 ei:3.4 aye:3.8 :4.6 y:4.6 oya:6.1
+ending	အေ့	ay:2.1 ayt:2.2 ayh:2.6 e:2.3 et:2.8 eh:3.0 ae:3.2 aet:3.4 ey:3.4 aeh:3.6 ai:3.6 ei:3.6 aye:3.8 eyt:3.8 ait:3.8 eit:3.8 ayet:4.0 eyh:4.0 aih:4.0 eih:4.0 ayeh:4.2 t:4.5 :4.6 y:4.6 h:4.7 yt:5.5 yh:5.7
+ending	အေး	ay:1.1 aye:1.2 e:2.1 ae:2.8 ey:3.2 ei:3.3 y:4.0 :4.7 ayt:5.4 an:4.9 at:4.4
+ending	အယ်	e:1.2 al:1.7 ae:2.1 eh:2.3 ay:2.7 el:2.8 ai:3.4 :3.8 air:4.0 l:4.5 h:5.1 y:5.8 r:6.7 ei:7.0
+ending	အယ့်	e:2.2 al:2.5 et:2.5 alt:2.7 ae:2.1 eh:2.8 alh:2.9 aet:3.0 aeh:3.2 ay:3.6 el:3.6 ayt:3.8 elt:3.8 ai:4.0 ayh:4.0 elh:4.0 ait:4.2 aih:4.4 t:4.5 :4.6 air:4.4 h:4.7 airt:4.8 airh:5.0 l:5.1 lt:6.0 lh:6.2 y:6.4
+ending	အယ်း	e:1.1 al:1.9 ae:2.1 eh:2.3 ay:2.8 el:3.1 ai:3.4 :3.9 air:3.8 l:4.5 airr:4.8 h:5.1 y:5.9 r:6.6 i:6.9
+ending	အော်	aw:0.2 o:2.8 or:3.0 aww:3.9 au:3.8 w:4.8 :5.4 r:5.9
+ending	အော့်	aw:1.7 awt:1.5 awh:2.4 o:2.8 or:3.0 ot:3.0 oh:3.2 ort:2.9 orh:3.4 aww:3.8 au:3.8 awwt:4.0 aut:4.0 awwh:4.2 auh:4.2 t:4.7 w:4.8 h:4.9 :5.3 wt:5.8 r:5.8 wh:6.0 rt:6.6 rh:6.8
+ending	အော်း	aw:1.0 o:1.8 or:2.0 orr:2.7 aww:2.8 au:2.8 w:3.8 :4.3 r:4.6 rr:6.2 ww:6.3 ahw:6.7 awh:6.7 ew:6.8 iw:6.8 ow:6.8 uw:6.8 awe:7.0
+ending	အို	o:0.4 oh:2.4 oe:2.7 ou:2.8 :3.6 oo:3.9 h:5.3 il:6.7
+ending	အို့	o:1.2 ot:1.8 oh:2.0 oe:3.1 ou:3.2 oet:3.0 out:3.4 oeh:3.6 ouh:3.6 :4.0 t:4.3 oo:4.3 h:4.5 oot:4.5 ooh:4.8 oht:4.4 on:6.6
+ending	အိုး	oe:0.7 o:1.3 ou:3.0 oh:3.0 :3.8 oo:3.8 h:5.8 io:5.0
+ending	အည်	i:1.0 ee:2.3 ay:2.3 e:2.3 ae:2.7 al:2.8 eh:2.9 :3.7 yi:3.7 y:5.0 h:5.8 l:5.8 u:6.9 it:4.8 aw:5.2
+ending	အည့်	ae:2.1 aet:2.7 e:2.7 i:2.7 aeh:2.9 et:2.6 it:3.0 ay:3.0 eh:3.1 ih:3.2 al:3.3 ayt:3.3 alt:3.5 ayh:3.5 ee:3.5 alh:3.7 eet:3.7 eeh:3.9 :4.2 t:4.3 h:4.5 y:5.9 l:6.1 yt:6.7 yh:6.9
+ending	အည်း	i:1.5 ee:2.0 ay:2.1 e:2.0 ae:2.4 al:2.6 eh:2.7 :3.3 yi:3.5 y:4.7 h:5.5 l:5.5
+ending	အန်	an:0.3 un:2.9 ang:2.4 am:3.2 ahn:3.5 n:4.1 m:6.1 g:6.8 ng:6.8 on:6.4
+ending	အန့်	an:1.3 ant:1.1 un:3.2 ang:3.3 am:3.2 ahn:3.5 unt:3.5 angt:3.5 amt:3.5 ahnt:3.7 n:4.1 t:4.7 nt:5.1 m:6.1 g:6.8 ng:6.8
+ending	အန်း	an:0.4 ann:2.3 un:3.0 ang:3.0 am:3.5 ahn:3.6 n:4.1 unn:4.2 ahnn:4.4 nn:5.8 m:6.3 in:6.9 ien:5.5 aung:6.5
+ending	အမ်	an:0.9 am:1.0 un:2.4 n:3.6 m:3.9 ahn:7.0 anh:7.0
+ending	အမ့်	an:1.5 am:1.5 ant:1.7 amt:1.8 un:3.1 unt:3.3 n:4.2 m:4.5 t:4.5 nt:5.1 mt:5.4
+ending	အမ်း	an:0.8 am:1.4 ann:2.1 un:2.9 unn:3.7 n:3.8 m:4.3 nn:5.4
+ending	ဝန်	un:1.0 an:0.9 oon:2.2 n:3.3
+ending	ဝန့်	un:1.5 unt:1.7 an:1.8 ant:2.0 oon:2.5 oont:2.7 n:3.6 nt:4.5 t:4.5
+ending	ဝန်း	un:1.3 an:1.6 unn:2.0 ann:2.3 oon:2.3 oonn:3.0 n:3.2 nn:4.8 unh:6.9 on:6.9
+ending	အင်	in:0.1 ing:3.4 yn:4.0 yin:4.0 n:4.8 g:7.0 ng:7.0 on:6.3 un:6.9
+ending	အင့်	in:1.6 int:0.5 ing:3.2 ingt:3.4 yn:3.7 ynt:3.9 yin:4.3 yint:4.5 n:4.5 t:5.1 nt:5.5 g:6.7 ng:6.7 ngt:6.9
+ending	အင်း	in:0.3 inn:2.3 ing:3.2 yn:3.9 yin:4.1 n:4.4 ynn:4.6 yinn:5.1 nn:6.2 g:6.8 ng:6.8 iyin:5.8
+ending	အွန်	un:0.9 oon:2.1 wun:2.1 on:2.3 wan:2.4 oun:3.3 n:3.4 wn:5.2 unh:6.8 an:7.0 en:7.0 in:6.5 aung:5.3
+ending	အွန့်	un:1.9 unt:1.2 oon:2.7 wun:2.7 oont:2.9 wunt:2.9 on:3.1 wan:3.1 ont:3.3 want:3.3 oun:3.9 n:4.0 ount:4.1 t:4.7 nt:5.0 wn:5.8 wnt:6.0
+ending	အွန်း	un:0.8 unn:2.5 oon:2.6 wun:2.7 on:2.8 wan:3.0 oonn:3.4 wunn:3.4 n:3.7 onn:3.8 wann:3.8 oun:3.9 ounn:4.6 nn:5.5 wn:5.8 wnn:6.5 unle:6.9
+ending	အိန်	ein:0.8 ain:1.7 eain:2.1 ane:2.7 aein:3.1 n:3.5 in:3.5 einh:6.6 an:5.1
+ending	အိန့်	ein:1.8 eint:1.8 ain:2.2 aint:2.4 eain:2.5 eaint:2.7 ane:2.9 anet:3.1 aein:3.3 aeint:3.5 n:3.6 in:4.1 int:4.3 nt:4.5 t:4.5 einh:6.7 ean:6.9 een:6.9 eon:6.9 eun:6.9
+ending	အိန်း	ein:0.8 ain:2.2 eain:2.6 einn:2.6 ainn:3.0 ane:3.0 eainn:3.3 aein:3.4 n:3.6 aeinn:4.1 in:4.1 inn:4.9 nn:5.3 einh:6.9 aung:5.6
+ending	အုန်	one:1.5 ohn:2.1 on:1.2 oun:2.7 oan:3.1 own:3.1 un:3.2 n:3.7 ong:2.9 ohm:3.9 hn:5.8 wn:6.7 ene:4.9
+ending	အုန့်	one:2.3 ohn:2.4 on:2.5 onet:2.5 ohnt:2.6 ont:2.3 oun:2.9 ount:3.1 oan:3.3 own:3.3 oant:3.5 ownt:3.5 un:3.5 unt:3.7 n:3.9 ong:3.9 ohm:4.1 ongt:4.1 ohmt:4.3 t:4.5 nt:5.0 hn:6.0 hnt:6.2 wn:6.9
+ending	အုန်း	one:0.7 ohn:2.7 on:2.0 oun:3.3 ohnn:3.5 onn:3.6 oan:3.7 own:3.5 un:3.5 ounn:4.0 n:4.1 ong:3.8 oann:4.4 ownn:4.4 ohm:4.5 unn:4.6 nn:6.3 hn:6.4
+ending	အောင်	aung:0.1 oung:4.2 aun:4.2 awng:3.5 ong:4.6 oun:4.8 on:5.2 g:5.0 ng:6.1 n:6.4
+ending	အောင့်	aung:1.3 aungt:1.9 oung:2.9 aun:2.9 oungt:3.1 aunt:2.7 awng:3.3 ong:3.3 awngt:3.5 ongt:3.5 oun:3.5 ount:3.7 on:3.9 ont:4.4 t:4.6 g:4.7 ng:4.8 ngt:5.0 n:5.1 nt:6.0 aungh:6.4 aing:6.5 eung:6.5 ang:6.7 ung:6.7 aingt:6.7 wng:6.8 angt:6.9
+ending	အောင်း	aung:0.2 oung:3.8 aun:3.8 awng:3.1 ong:4.0 oun:4.4 aunn:4.5 on:4.3 ounn:5.1 g:5.6 ng:5.7 onn:5.8 n:5.8 aing:5.8 aungp:6.7 un:6.6
+ending	အိုင်	aing:0.3 ine:2.1 ai:3.0 ain:3.4 ing:4.2 n:5.0 g:5.4 ng:5.5 :6.1 aingh:6.4
+ending	အိုင့်	aing:1.5 aingt:1.8 ine:2.1 inet:2.3 ai:2.8 ain:3.0 ait:3.0 aint:3.2 ing:3.7 ingt:3.9 t:4.4 n:4.6 g:5.0 ng:5.0 ngt:5.2 nt:5.5 :5.6 aingh:6.6 aung:6.8 eing:6.8 ang:7.0
+ending	အိုင်း	aing:0.7 ai:1.9 ine:2.0 ain:3.1 yne:3.4 ainn:3.8 ing:3.9 n:4.5 :4.9 g:5.3 ng:5.3 yn:7.0 aingh:6.1 aung:4.0
+ending	အတ်	at:0.6 ap:2.5 att:2.6 ut:2.9 aat:3.1 et:3.0 t:3.8 utt:4.1 aatt:4.3 ett:4.5 p:5.4 tt:5.8 it:5.9
+ending	ဝတ်	ut:1.2 at:1.5 oot:2.2 utt:2.2 att:2.7 t:3.1 oott:3.4 tt:5.2 uht:6.8 uth:6.8 et:7.0 it:7.0 ot:7.0
+ending	အက်	et:0.5 at:2.4 ak:2.7 ek:2.8 ett:3.0 ack:3.8 att:3.8 eck:3.8 t:4.1 k:4.9 tt:6.2 ck:6.7
+ending	အစ်	it:0.4 itt:2.4 is:2.7 ic:3.2 ik:3.2 t:3.9 s:5.5 tt:6.0 c:6.1 k:6.1
+ending	အွတ်	ut:1.1 oot:2.1 wut:2.1 utt:2.5 wat:2.5 ot:3.3 oott:3.3 wutt:3.3 t:3.4 watt:3.7 ott:4.5 wt:5.2 tt:5.6 wtt:6.4 uht:6.7 uth:6.7 at:6.8 et:6.8 it:6.8
+ending	အိတ်	eik:1.2 ate:2.2 eit:2.2 ait:2.3 aik:2.8 ake:2.8 eitt:3.3 aitt:3.5 ek:3.6 t:3.8 it:3.8 k:4.1 itt:5.0 tt:6.2 eikh:7.0 ante:5.7
+ending	အုပ်	ote:2.1 oke:1.2 ok:2.4 oat:2.8 oak:2.9 ot:3.1 ouk:3.1 op:3.4 oup:3.4 out:3.4 uk:3.6 ut:3.9 oatt:4.0 t:4.1 k:4.1 ott:4.3 outt:4.6 utt:5.1 p:5.6 tt:6.6 othe:7.0
+ending	အောက်	auk:0.4 out:2.7 ouk:2.9 aut:2.9 awk:3.5 auck:3.9 ok:3.8 outt:3.9 k:4.2 autt:4.3 t:4.9 tt:6.9
+ending	အိုက်	ike:1.3 aik:1.3 ite:1.9 ait:2.5 aike:2.9 k:3.6 aitt:3.7 ik:3.8 t:4.3 ake:7.0 oke:6.9 auk:6.9 eik:5.4 ien:4.4

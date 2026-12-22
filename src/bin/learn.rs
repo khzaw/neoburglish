@@ -12,7 +12,11 @@ Usage: learn [--model FILE] [--start FILE] [SETTING=NUMBER]... OUTPUT TEXT...
 
   --model FILE    default: data/model.bin
   --start FILE    improve a learned table instead of the hand-written rules
-  settings        rounds, trust, voice, stretch, surprise, readings";
+  settings        rounds, trust, voice, stretch, surprise, shorthand,
+                  readings";
+
+/// Spellings that cost more than this are not worth their space in the file.
+const RAREST: f32 = 7.0;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut model = "data/model.bin".to_owned();
@@ -34,6 +38,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             (_, Some(("voice", n))) => settings.voice = n.parse()?,
             (_, Some(("stretch", n))) => settings.stretch = n.parse()?,
             (_, Some(("surprise", n))) => settings.surprise = n.parse()?,
+            (_, Some(("shorthand", n))) => settings.shorthand = n.parse()?,
             (_, Some(("readings", n))) => settings.readings = n.parse()?,
             _ => files.push(arg),
         }
@@ -54,7 +59,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         })
         .collect::<Result<Vec<Vec<String>>, std::io::Error>>()?;
     let clock = Instant::now();
-    let habits = learn(&model, &start, &sources, Options::default(), settings);
+    // A slip is no one's habit, so there is nothing to learn from it.
+    let options = Options {
+        slips: false,
+        ..Options::default()
+    };
+    let mut habits = learn(&model, &start, &sources, options, settings);
+    habits.trim(RAREST);
     let text = habits.to_text();
     fs::write(output, &text)?;
     println!(

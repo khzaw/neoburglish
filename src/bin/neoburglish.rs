@@ -5,16 +5,17 @@ use std::io::{BufRead, IsTerminal, Write, stdin, stdout};
 use std::{env, error::Error, fs, time::Instant};
 
 const USAGE: &str = "\
-Usage: neoburglish [--rules-only] [--model FILE] [--spelling FILE] [COMMAND]
+Usage: neoburglish [OPTION]... [COMMAND]
 
   (no command)          type Burglish, one line at a time
   say TEXT...           show suggestions for TEXT
   eval FILE...          score against lines of <latin><tab><burmese>
       --misses          also list the lines that weren't the first choice
 
-  --rules-only          ignore the word list and counts
   --model FILE          default: data/model.bin
-  --spelling FILE       spell by a learned table instead of the rules";
+  --spelling FILE       a table made by `learn`; default: data/spelling.tsv
+  --hand-rules          spell by the hand-written rules instead
+  --no-words            ignore the word list and counts";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args: Vec<String> = env::args().skip(1).collect();
@@ -24,7 +25,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             .map(|i| args.remove(i))
             .is_some()
     };
-    let (rules_only, misses) = (flag("--rules-only"), flag("--misses"));
+    let (no_words, hand_rules) = (flag("--no-words"), flag("--hand-rules"));
+    let misses = flag("--misses");
     if flag("--help") || flag("-h") {
         println!("{USAGE}");
         return Ok(());
@@ -44,13 +46,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     let habits = match spelling {
         Some(file) => Habits::from_text(&fs::read_to_string(&file)?)
             .map_err(|e| format!("can't read {file}: {e}"))?,
-        None => Habits::rules(),
+        None if hand_rules => Habits::rules(),
+        None => Habits::learned(),
     };
     let engine = Engine::with_habits(
         Model::from_bytes(&bytes)?,
         habits,
         Options {
-            language_data: !rules_only,
+            language_data: !no_words,
+            ..Options::default()
         },
     );
 

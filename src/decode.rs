@@ -7,6 +7,7 @@
 
 use crate::habits::Habits;
 use crate::model::{EDGE, Model};
+use crate::slips;
 use crate::sound::{self, Ending, Onset, Sound};
 use crate::spelling::Cost;
 use std::collections::HashMap;
@@ -24,6 +25,12 @@ const MAX_ENDING: usize = 7;
 /// Most a spelling may cost: fixed part and per letter. Any single part may be
 /// very unusual as long as the word as a whole stays readable.
 const BUDGET: (Cost, Cost) = (6.0, 1.2);
+/// Typical cost of a letter, for comparing words of different lengths.
+const ALLOWANCE: Cost = 2.6;
+/// Words that cost this much more than typical ones are not looked at.
+const HOPELESS: Cost = 10.0;
+/// Cost of a slip of the finger.
+const SLIP: Cost = 6.0;
 /// Weight of the word counts against the spelling.
 const WORDS: f32 = 0.8;
 /// Cost of using a syllable that isn't part of a known word.
@@ -40,12 +47,15 @@ pub struct Options {
     /// Use word frequency, context and the word list. Off leaves only the
     /// spelling rules, which is useful for seeing what the data contributes.
     pub language_data: bool,
+    /// Allow for slips of the finger, such as a missing or doubled letter.
+    pub slips: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
         Self {
             language_data: true,
+            slips: true,
         }
     }
 }
@@ -103,6 +113,8 @@ struct Node {
     /// (sound, node), sorted.
     next: Vec<(u32, u32)>,
     words: Vec<u32>,
+    /// ln chance of the most common word here or further on.
+    best: f32,
 }
 
 pub struct Engine {
@@ -128,9 +140,8 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// An engine that spells by the hand-written rules.
     pub fn new(model: Model) -> Self {
-        Self::with_habits(model, Habits::rules(), Options::default())
+        Self::with_habits(model, Habits::learned(), Options::default())
     }
 
     pub fn with_habits(mut model: Model, habits: Habits, options: Options) -> Self {
@@ -140,7 +151,11 @@ impl Engine {
         let number = |s: &Sound| onsets[&s.onset] + endings[&s.ending];
 
         let mut used = vec![false; onsets.len() * endings.len()];
-        let mut trie = vec![Node::default()];
+        let fresh_node = || Node {
+            best: f32::NEG_INFINITY,
+            ..Node::default()
+        };
+        let mut trie = vec![fresh_node()];
         for (id, w) in model.words.iter().enumerate() {
             let Some(sounds) = sound::sounds(&w.text) else {
                 continue;
@@ -156,10 +171,11 @@ impl Engine {
                     Err(i) => {
                         let fresh = trie.len();
                         trie[node].next.insert(i, (n, fresh as u32));
-                        trie.push(Node::default());
+                        trie.push(fresh_node());
                         fresh
                     }
                 };
+                trie[node].best = trie[node].best.max(w.logp);
             }
             trie[node].words.push(id as u32);
         }
@@ -185,6 +201,9 @@ impl Engine {
                 let slot = by_ending.entry(latin.clone()).or_default();
                 slot.push((endings[e], *cost));
             }
+        }
+        for list in by_onset.values_mut().chain(by_ending.values_mut()) {
+            list.sort_by(|a, b| a.1.total_cmp(&b.1));
         }
         let mut customary: HashMap<String, Vec<u32>> = HashMap::new();
         for (latin, id) in &model.customary {
@@ -367,35 +386,36 @@ impl Engine {
 
     /// Every sound that could start at each position, sorted by sound.
     fn matches(&self, letters: &str, word_ends: &[usize]) -> Vec<Vec<Match>> {
-        let n = letters.len();
-        let endings: Vec<Vec<(u32, usize, Cost)>> = (0..=n)
-            .map(|i| {
-                let stop = word_ends.get(i).map_or(i, |&e| e.min(i + MAX_ENDING));
-                (i..=stop)
-                    .filter_map(|j| Some((j, self.endings.get(&letters[i..j])?)))
-                    .flat_map(|(j, v)| v.iter().map(move |&(e, c)| (e, j, c)))
-                    .collect()
-            })
-            .collect();
-        (0..n)
+        (0..letters.len())
             .map(|start| {
+                let stop = word_ends[start].min(start + MAX_ONSET + MAX_ENDING);
+                let typed = &letters[start..stop];
                 let mut found = Vec::new();
-                for middle in start..=word_ends[start].min(start + MAX_ONSET) {
-                    let Some(onsets) = self.onsets.get(&letters[start..middle]) else {
-                        continue;
+                self.sounds(typed, budget, |sound, len, cost| {
+                    found.push(Match {
+                        sound,
+                        end: start + len,
+                        cost,
+                    });
+                });
+                let slips = if self.options.slips {
+                    slips::undo(typed, SLIP)
+                } else {
+                    vec![]
+                };
+                for meant in slips {
+                    let typed = |len: usize| len.saturating_add_signed(meant.extra);
+                    let most = |len| match typed(len) {
+                        n if n > 0 && len >= meant.within => budget(n) - meant.cost,
+                        _ => Cost::NEG_INFINITY,
                     };
-                    for &(onset, a) in onsets {
-                        for &(ending, end, b) in &endings[middle] {
-                            let (sound, cost) = (onset + ending, a + b);
-                            if end > start
-                                && end <= word_ends[start]
-                                && self.used[sound as usize]
-                                && affordable(cost, end - start)
-                            {
-                                found.push(Match { sound, end, cost });
-                            }
-                        }
-                    }
+                    self.sounds(&meant.letters, most, |sound, len, cost| {
+                        found.push(Match {
+                            sound,
+                            end: start + typed(len),
+                            cost: cost + meant.cost,
+                        });
+                    });
                 }
                 found.sort_unstable_by(|a, b| {
                     (a.sound, a.end)
@@ -406,6 +426,43 @@ impl Engine {
                 found
             })
             .collect()
+    }
+
+    /// Calls `each` with every sound spelled by the first letters, how many
+    /// letters it takes, and its cost, which is at most `most` for that many.
+    fn sounds(
+        &self,
+        letters: &str,
+        most: impl Fn(usize) -> Cost,
+        mut each: impl FnMut(u32, usize, Cost),
+    ) {
+        for middle in 0..=letters.len().min(MAX_ONSET) {
+            let Some(onsets) = self.onsets.get(&letters[..middle]) else {
+                continue;
+            };
+            for end in middle.max(1)..=letters.len().min(middle + MAX_ENDING) {
+                let most = most(end);
+                if onsets[0].1 > most {
+                    continue;
+                }
+                let Some(endings) = self.endings.get(&letters[middle..end]) else {
+                    continue;
+                };
+                for &(onset, a) in onsets {
+                    if a + endings[0].1 > most {
+                        break;
+                    }
+                    for &(ending, b) in endings {
+                        if a + b > most {
+                            break;
+                        }
+                        if self.used[(onset + ending) as usize] {
+                            each(onset + ending, end, a + b);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// Everything that can start at `start`: words, loose syllables, or the
@@ -458,7 +515,7 @@ impl Engine {
             // letter. Leaving the word as typed always stays possible.
             let key = |a: &Arc| match a.token {
                 Token::Latin => f32::NEG_INFINITY,
-                t => a.cost - self.language_score(None, t) - 2.6 * (a.end - start) as f32,
+                t => a.cost - self.language_score(None, t) - ALLOWANCE * (a.end - start) as f32,
             };
             out.sort_by(|a, b| key(a).total_cmp(&key(b)));
             out.truncate(ARCS);
@@ -484,10 +541,12 @@ impl Engine {
             for (node, before) in here {
                 let mut step = |next: u32, m: &Match, shrunk: bool| {
                     let cost = before + m.cost + gap;
-                    if !affordable(cost, m.end - start) {
+                    let node = &self.trie[next as usize];
+                    if cost > budget(m.end - start)
+                        || cost - WORDS * node.best - ALLOWANCE * (m.end - start) as Cost > HOPELESS
+                    {
                         return;
                     }
-                    let node = &self.trie[next as usize];
                     if !shrunk {
                         out.extend(node.words.iter().map(|&w| Arc {
                             token: Token::Word(w),
@@ -598,8 +657,9 @@ impl Engine {
     }
 }
 
-fn affordable(cost: Cost, letters: usize) -> bool {
-    cost <= BUDGET.0 + BUDGET.1 * letters as Cost
+/// The most that this many letters may cost.
+fn budget(letters: usize) -> Cost {
+    BUDGET.0 + BUDGET.1 * letters as Cost
 }
 
 /// The part of a sorted list that has this sound.

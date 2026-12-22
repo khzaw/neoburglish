@@ -94,6 +94,18 @@ fn shrunk_syllables_and_customary_spellings_are_read() {
 }
 
 #[test]
+fn shorthand_and_slips_are_read() {
+    for input in [
+        "ny kg lr",
+        "nay kaugn lar",
+        "nay kaaung lar",
+        "nay kung lar",
+    ] {
+        assert_eq!(first(input), "နေကောင်းလား", "{input}");
+    }
+}
+
+#[test]
 fn unknown_words_are_spelled_from_syllables() {
     assert_eq!(first("zaw"), "ဇော်");
     assert_eq!(first("khaung"), "ခေါင်");
@@ -166,12 +178,13 @@ fn suggestions_are_ranked_and_never_repeat() {
 }
 
 #[test]
-fn rules_alone_ignore_the_word_list() {
+fn spelling_alone_ignores_the_word_list() {
     let engine = Engine::with_habits(
         model(),
         Habits::rules(),
         Options {
             language_data: false,
+            slips: false,
         },
     );
     assert!(

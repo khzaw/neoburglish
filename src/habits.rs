@@ -1,7 +1,7 @@
 //! How people spell: the chance of each Latin spelling, given the sound.
 //!
-//! The hand-written rules are one set of habits. `learn` turns them into
-//! better ones by reading what people actually typed.
+//! The hand-written rules are a first guess at these habits. `learn` improves
+//! them by reading what people actually typed.
 
 use crate::sound::{Ending, Onset, sounds};
 use crate::spelling::{self, Cost};
@@ -25,6 +25,11 @@ pub struct Step<'a> {
 }
 
 impl Habits {
+    /// Habits learned from the writing of many people.
+    pub fn learned() -> Self {
+        Self::from_text(include_str!("../data/spelling.tsv")).expect("data/spelling.tsv is valid")
+    }
+
     /// The hand-written rules.
     pub fn rules() -> Self {
         Self {
@@ -101,6 +106,12 @@ impl Habits {
         }
         steps.reverse();
         Some((total, steps))
+    }
+
+    /// Leaves out spellings that cost more than `most`.
+    pub fn trim(&mut self, most: Cost) {
+        let lists = self.onsets.values_mut().chain(self.endings.values_mut());
+        lists.for_each(|list| list.retain(|x| x.1 <= most));
     }
 
     /// One line per sound: its name, then each spelling and its cost.
@@ -216,6 +227,15 @@ mod tests {
         let (_, steps) = rules.explain("kyaungthar", "ကျောင်းသား").unwrap();
         let letters: Vec<_> = steps.iter().map(|s| (s.onset.1, s.ending.1)).collect();
         assert_eq!(letters, [("ky", "aung"), ("th", "ar")]);
+    }
+
+    #[test]
+    fn learned_habits_cover_every_sound() {
+        let (learned, rules) = (Habits::learned(), Habits::rules());
+        assert!(learned.onsets.keys().eq(rules.onsets.keys()));
+        assert!(learned.endings.keys().eq(rules.endings.keys()));
+        let empty = |v: &Spellings| v.is_empty();
+        assert!(!learned.onsets.values().any(empty) && !learned.endings.values().any(empty));
     }
 
     #[test]

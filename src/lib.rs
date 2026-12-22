@@ -10,6 +10,7 @@ pub mod habits;
 pub mod learn;
 pub mod model;
 pub mod normalize;
+pub mod slips;
 pub mod sound;
 pub mod spelling;
 

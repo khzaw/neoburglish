@@ -7,26 +7,23 @@
 | [myWord](https://github.com/ye-kyaw-thu/myWord) by Ye Kyaw Thu | Word and word-pair counts | MIT |
 | `customary.tsv`, written for this project | Spellings fixed by custom | MIT |
 | `names.tsv`, counted from [Wikidata](https://www.wikidata.org) labels | Word pairs in names of people and places | CC0 |
+| `spelling.tsv`, learned from Wikidata labels | How people spell each sound | CC0 |
 
-`model.bin` is built from all three and is under the MIT License. Keep the
+`model.bin` is built from the first three and is under the MIT License. Keep the
 credit to myWord if you pass it on.
 
-## Names
+The [myx](myx/README.md) folder holds a separate spelling table under CC BY-SA 4.0.
 
-`names.tsv` lists which word follows which in Burmese names, and how often. Names
-used in `tests/data` are left out, and so are pairs seen only once. To rebuild it,
-run this at <https://query.wikidata.org> and save the result as TSV, then again
-with `wdt:P17` in place of `wdt:P27` for places:
+## Rebuilding the Wikidata files
 
-```sparql
-SELECT ?x ?l WHERE {
-  ?x wdt:P27 wd:Q836; rdfs:label|skos:altLabel ?l.
-  FILTER(LANG(?l) IN ("en", "my"))
-}
-```
+Names used in `tests/data` are left out of both files, and so are word pairs seen
+only once. Wikidata changes over time, so the results vary a little.
 
 ```sh
-python3 data/count_names.py data/raw/unigram-word.txt people=people.tsv places=places.tsv > data/names.tsv
+python3 data/wikidata.py fetch
+python3 data/wikidata.py names > data/names.tsv
+python3 data/wikidata.py latin
+cargo run --release --bin learn -- data/spelling.tsv data/raw/latin-*.txt
 ```
 
 ## Test names
