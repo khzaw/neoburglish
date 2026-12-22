@@ -1,6 +1,9 @@
 //! End-to-end behaviour on a tiny hand-made model, so no download is needed.
 
-use neoburglish::{Engine, Habits, Model, Options, model::Word, normalize::normalize, sound};
+use neoburglish::{
+    Engine, Habits, Model, Options, Person, Segment, Suggestion, model::Word, normalize::normalize,
+    sound,
+};
 
 fn model() -> Model {
     let counts: &[(&str, f32)] = &[
@@ -211,4 +214,41 @@ fn spelling_alone_ignores_the_word_list() {
             .iter()
             .all(|s| s.text != "ဘုရား")
     );
+}
+
+#[test]
+fn a_person_teaches_their_own_spelling() {
+    let mut engine = Engine::new(model());
+    let everyone = engine.habits().clone();
+    let read = |engine: &Engine| engine.suggest("nay kaung xar", 1)[0].text.clone();
+    assert_ne!(read(&engine), "နေကောင်းလား");
+    // This person writes "x" for လ.
+    let chosen = Suggestion {
+        text: "လား".to_owned(),
+        segments: vec![Segment {
+            text: "လား".to_owned(),
+            source: 0..3,
+        }],
+        score: 0.0,
+    };
+    let mut person = Person::default();
+    for _ in 0..5 {
+        person.confirm(&engine, "xar", &chosen);
+    }
+    engine.set_habits(person.habits(&everyone));
+    assert_eq!(read(&engine), "နေကောင်းလား");
+}
+
+#[test]
+fn what_a_person_teaches_is_counts_without_messages() {
+    let engine = Engine::new(model());
+    let mut person = Person::default();
+    person.read(&engine, "nay kaung lar");
+    let text = person.to_text();
+    assert_eq!(Person::from_text(&text).unwrap().to_text(), text);
+    assert!(!text.contains("nay") && !text.contains("kaung"));
+    // One message is not enough to change what the engine makes of another.
+    let mut own = Engine::new(model());
+    own.set_habits(person.habits(engine.habits()));
+    assert_eq!(own.suggest("mingalarpar", 1)[0].text, "မင်္ဂလာပါ");
 }

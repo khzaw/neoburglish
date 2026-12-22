@@ -6,8 +6,8 @@
 //! language data keeps it honest: a wrong habit produces sentences no one
 //! would write. A few rounds are enough.
 
-use crate::decode::{Engine, Options};
-use crate::habits::{Habits, Spellings};
+use crate::decode::{Engine, Options, Suggestion};
+use crate::habits::{Habits, Spellings, Step};
 use crate::model::Model;
 use crate::sound::{Ending, Onset};
 use crate::spelling::Cost;
@@ -64,34 +64,26 @@ pub fn learn(
     options: Options,
     settings: Settings,
 ) -> Habits {
-    let groups = Groups::seen_in(sources, start);
-    let first = Habits {
-        onsets: widen(&start.onsets, &groups.onsets, settings),
-        endings: widen(&start.endings, &groups.endings, settings),
-    };
-    let mut habits = first.clone();
+    let first = widen(start, &Groups::seen_in(sources, start, MIN_SEEN), settings);
+    let mut engine = Engine::with_habits(model.clone(), first.clone(), options);
     for _ in 0..settings.rounds {
-        let engine = Engine::with_habits(model.clone(), habits, options);
         let mut seen = Sightings::default();
         for lines in sources {
             seen.add(&read_all(&engine, lines, settings), settings.voice);
         }
-        habits = Habits {
-            onsets: revise(&first.onsets, &seen.onsets, settings.trust),
-            endings: revise(&first.endings, &seen.endings, settings.trust),
-        };
+        engine.set_habits(revise(&first, &seen, settings.trust));
     }
-    habits
+    engine.habits().clone()
 }
 
 /// How often each spelling was seen for each sound. Fractions come from lines
 /// with several likely readings.
-#[derive(Default)]
-struct Sightings {
-    onsets: Counts<Onset>,
-    endings: Counts<Ending>,
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Sightings {
+    pub(crate) onsets: Counts<Onset>,
+    pub(crate) endings: Counts<Ending>,
 }
-type Counts<K> = BTreeMap<K, HashMap<String, f64>>;
+type Counts<K> = BTreeMap<K, BTreeMap<String, f64>>;
 
 impl Sightings {
     fn add(&mut self, other: &Self, most: f64) {
@@ -112,17 +104,23 @@ impl Sightings {
 
 fn read_all(engine: &Engine, lines: &[String], settings: Settings) -> Sightings {
     let threads = settings.threads.max(1);
-    let parts: Vec<Sightings> = if threads == 1 {
-        vec![read(engine, lines, settings.readings)]
-    } else {
-        std::thread::scope(|scope| {
-            let jobs: Vec<_> = lines
-                .chunks(lines.len().div_ceil(threads).max(1))
-                .map(|part| scope.spawn(move || read(engine, part, settings.readings)))
-                .collect();
-            jobs.into_iter().map(|j| j.join().unwrap()).collect()
-        })
+    let read_part = |lines: &[String]| {
+        let mut seen = Sightings::default();
+        for line in lines {
+            read(engine, line, settings.readings, &mut seen);
+        }
+        seen
     };
+    if threads == 1 {
+        return read_part(lines);
+    }
+    let parts: Vec<Sightings> = std::thread::scope(|scope| {
+        let jobs: Vec<_> = lines
+            .chunks(lines.len().div_ceil(threads).max(1))
+            .map(|part| scope.spawn(|| read_part(part)))
+            .collect();
+        jobs.into_iter().map(|j| j.join().unwrap()).collect()
+    });
     let mut all = Sightings::default();
     for part in &parts {
         all.add(part, f64::INFINITY);
@@ -130,53 +128,73 @@ fn read_all(engine: &Engine, lines: &[String], settings: Settings) -> Sightings 
     all
 }
 
-/// Reads each line and notes which letters stood for which sound.
-fn read(engine: &Engine, lines: &[String], readings: usize) -> Sightings {
-    let mut seen = Sightings::default();
-    for line in lines {
-        let found = engine.suggest(line, readings);
-        let Some(best) = found.first().map(|s| s.score) else {
+/// Reads a line and notes which letters stood for which sound.
+pub(crate) fn read(engine: &Engine, line: &str, readings: usize, seen: &mut Sightings) {
+    let found = engine.suggest(line, readings);
+    let Some(best) = found.first().map(|s| s.score) else {
+        return;
+    };
+    let weight = |score: f32| f64::from(score - best).exp();
+    // A line that reads badly may not be Burmese at all, so it counts less.
+    let letters = line.bytes().filter(u8::is_ascii_alphabetic).count();
+    let other = weight(-NOT_BURMESE * letters as Cost);
+    let total: f64 = found.iter().map(|s| weight(s.score)).sum::<f64>() + other;
+    for s in &found {
+        note(
+            engine,
+            engine.habits(),
+            line,
+            s,
+            weight(s.score) / total,
+            seen,
+        );
+    }
+}
+
+/// Notes which letters stood for which sound in one reading of a line.
+pub(crate) fn note(
+    engine: &Engine,
+    habits: &Habits,
+    line: &str,
+    reading: &Suggestion,
+    weight: f64,
+    seen: &mut Sightings,
+) {
+    for segment in &reading.segments {
+        let latin: String = line[segment.source.clone()]
+            .chars()
+            .filter(char::is_ascii_alphabetic)
+            .map(|c| c.to_ascii_lowercase())
+            .collect();
+        if engine.is_customary(&latin, &segment.text) {
+            continue;
+        }
+        let Some((_, steps)) = habits.explain(&latin, &segment.text) else {
             continue;
         };
-        let weight = |score: f32| f64::from(score - best).exp();
-        // A line that reads badly may not be Burmese at all, so it counts less.
-        let letters = line.bytes().filter(u8::is_ascii_alphabetic).count();
-        let other = weight(-NOT_BURMESE * letters as Cost);
-        let total: f64 = found.iter().map(|s| weight(s.score)).sum::<f64>() + other;
-        for s in &found {
-            for segment in &s.segments {
-                let latin: String = line[segment.source.clone()]
-                    .chars()
-                    .filter(char::is_ascii_alphabetic)
-                    .map(|c| c.to_ascii_lowercase())
-                    .collect();
-                if engine.is_customary(&latin, &segment.text) {
-                    continue;
-                }
-                let Some((_, steps)) = engine.habits().explain(&latin, &segment.text) else {
-                    continue;
-                };
-                for step in steps {
-                    let p = weight(s.score) / total;
-                    let (onset, ending) = (step.onset, step.ending);
-                    let slot = seen.onsets.entry(onset.0).or_default();
-                    *slot.entry(onset.1.to_owned()).or_default() += p;
-                    let slot = seen.endings.entry(ending.0).or_default();
-                    *slot.entry(ending.1.to_owned()).or_default() += p;
-                }
-            }
+        for Step { onset, ending } in steps {
+            let slot = seen.onsets.entry(onset.0).or_default();
+            *slot.entry(onset.1.to_owned()).or_default() += weight;
+            let slot = seen.endings.entry(ending.0).or_default();
+            *slot.entry(ending.1.to_owned()).or_default() += weight;
         }
     }
-    seen
 }
 
 /// Combines the first guess with what was seen.
-fn revise<K: Ord + Copy>(
+pub(crate) fn revise(first: &Habits, seen: &Sightings, trust: f64) -> Habits {
+    Habits {
+        onsets: revise_part(&first.onsets, &seen.onsets, trust),
+        endings: revise_part(&first.endings, &seen.endings, trust),
+    }
+}
+
+fn revise_part<K: Ord + Copy>(
     first: &BTreeMap<K, Spellings>,
     seen: &Counts<K>,
     trust: f64,
 ) -> BTreeMap<K, Spellings> {
-    let nothing = HashMap::new();
+    let nothing = BTreeMap::new();
     first
         .iter()
         .map(|(sound, guess)| {
@@ -198,7 +216,14 @@ fn revise<K: Ord + Copy>(
 /// Lets every sound be spelled by any letter group that people use, at a cost
 /// that grows with the distance from its known spellings, and turns costs into
 /// true chances.
-fn widen<K: Ord + Copy>(
+pub(crate) fn widen(known: &Habits, groups: &Groups, settings: Settings) -> Habits {
+    Habits {
+        onsets: widen_part(&known.onsets, &groups.onsets, settings),
+        endings: widen_part(&known.endings, &groups.endings, settings),
+    }
+}
+
+fn widen_part<K: Ord + Copy>(
     known: &BTreeMap<K, Spellings>,
     groups: &[String],
     settings: Settings,
@@ -209,19 +234,21 @@ fn widen<K: Ord + Copy>(
             .into_iter()
             .map(move |(s, c)| (s, share * f64::from(-c).exp() / total))
     };
+    let mut distances: HashMap<&str, Vec<Cost>> = HashMap::new();
+    for (s, _) in known.values().flatten() {
+        distances
+            .entry(s)
+            .or_insert_with(|| groups.iter().map(|g| distance(s, g)).collect());
+    }
     known
         .iter()
         .map(|(sound, spellings)| {
-            let near = groups
-                .iter()
-                .filter_map(|g| {
-                    spellings
-                        .iter()
-                        .map(|(s, c)| c + settings.stretch * distance(s, g))
-                        .min_by(Cost::total_cmp)
-                        .map(|c| (g.clone(), c))
-                })
-                .collect();
+            let mut near: Spellings = groups.iter().map(|g| (g.clone(), Cost::INFINITY)).collect();
+            for (s, c) in spellings {
+                for (group, far) in near.iter_mut().zip(&distances[s.as_str()]) {
+                    group.1 = group.1.min(c + settings.stretch * far);
+                }
+            }
             let mut chance: BTreeMap<String, f64> = BTreeMap::new();
             let usual = 1.0 - settings.surprise - settings.shorthand;
             let clipped = spellings
@@ -288,13 +315,13 @@ fn distance(a: &str, b: &str) -> Cost {
 }
 
 /// Letter groups that could spell a consonant part or a vowel part.
-struct Groups {
-    onsets: Vec<String>,
-    endings: Vec<String>,
+pub(crate) struct Groups {
+    pub(crate) onsets: Vec<String>,
+    pub(crate) endings: Vec<String>,
 }
 
 impl Groups {
-    fn seen_in(sources: &[Vec<String>], start: &Habits) -> Self {
+    pub(crate) fn seen_in(sources: &[Vec<String>], start: &Habits, times: usize) -> Self {
         let mut onsets: BTreeMap<String, usize> = BTreeMap::new();
         let mut endings: BTreeMap<String, usize> = BTreeMap::new();
         let vowel = |c: u8| b"aeiou".contains(&c);
@@ -341,20 +368,12 @@ impl Groups {
                 }
             }
         }
-        let known = |spellings: Vec<&Spellings>, seen: BTreeMap<String, usize>| {
-            let mut all: Vec<String> = seen
-                .into_iter()
-                .filter(|x| x.1 >= MIN_SEEN)
-                .map(|x| x.0)
-                .chain(spellings.into_iter().flatten().map(|x| x.0.clone()))
-                .collect();
-            all.sort();
-            all.dedup();
-            all
-        };
-        Self {
-            onsets: known(start.onsets.values().collect(), onsets),
-            endings: known(start.endings.values().collect(), endings),
+        let mut groups = start.groups();
+        for (known, seen) in [(&mut groups.onsets, onsets), (&mut groups.endings, endings)] {
+            known.extend(seen.into_iter().filter(|x| x.1 >= times).map(|x| x.0));
+            known.sort();
+            known.dedup();
         }
+        groups
     }
 }

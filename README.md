@@ -38,6 +38,7 @@ word:
 | `src/sound.rs` | Splits Burmese words into sounds |
 | `src/habits.rs` | How people spell: the chance of each Latin spelling, given the sound |
 | `src/learn.rs` | Works out those chances from Burglish nobody has translated |
+| `src/person.rs` | What one person's own writing teaches |
 | `src/spelling.rs` | Hand-written rules, the first guess that learning starts from |
 | `src/slips.rs` | Slips of the finger: missing, doubled, swapped and neighbouring letters |
 | `src/decode.rs` | Finds the best readings of a whole phrase |
@@ -69,6 +70,19 @@ cargo run --release -- --spelling spelling.tsv
 
 Give each writer or source a file of its own, so that nobody's habits count for
 more than anyone else's.
+
+## Learning one person's spelling
+
+Everyone spells in their own way. With `--person`, the engine leans towards
+yours as you type. If the right reading isn't the first one, type its number to
+choose it:
+
+```sh
+cargo run --release -- --person me.tsv
+```
+
+`me.tsv` stays on your device. It holds counts of how you spell each sound, and
+none of your messages.
 
 ## Testing
 

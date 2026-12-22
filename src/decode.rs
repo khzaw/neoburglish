@@ -158,9 +158,7 @@ impl Engine {
     }
 
     pub fn with_habits(mut model: Model, habits: Habits, options: Options) -> Self {
-        let endings: HashMap<Ending, u32> = Ending::all().map(|(e, _)| e).zip(0..).collect();
-        let width = endings.len() as u32;
-        let onsets: HashMap<Onset, u32> = Onset::all().zip((0..).map(|i| i * width)).collect();
+        let (onsets, endings) = numbers();
         let number = |s: &Sound| onsets[&s.onset] + endings[&s.ending];
 
         let mut used = vec![false; onsets.len() * endings.len()];
@@ -201,6 +199,41 @@ impl Engine {
             *text = sound::display(text);
         }
 
+        let mut customary: HashMap<String, Vec<u32>> = HashMap::new();
+        for (latin, id) in &model.customary {
+            customary.entry(latin.clone()).or_default().push(*id);
+        }
+        let mut pairs_from = vec![0u32; model.words.len() + 1];
+        for &(first, _, _) in &model.pairs {
+            pairs_from[first as usize + 1] += 1;
+        }
+        for i in 1..pairs_from.len() {
+            pairs_from[i] += pairs_from[i - 1];
+        }
+        let mut engine = Self {
+            onsets: HashMap::new(),
+            endings: HashMap::new(),
+            ending_count: endings.len() as u32,
+            used,
+            trie,
+            syllables,
+            pairs_from,
+            longest_customary: customary.keys().map(String::len).max().unwrap_or(0),
+            customary,
+            edge: (model.words.first())
+                .filter(|w| w.text == EDGE)
+                .map(|_| Token::Word(0)),
+            model,
+            habits: Habits::default(),
+            options,
+        };
+        engine.set_habits(habits);
+        engine
+    }
+
+    /// Changes how the engine expects people to spell.
+    pub fn set_habits(&mut self, habits: Habits) {
+        let (onsets, endings) = numbers();
         let mut by_onset: HashMap<String, Vec<(u32, Cost)>> = HashMap::new();
         for (o, spellings) in &habits.onsets {
             for (latin, cost) in spellings {
@@ -219,34 +252,9 @@ impl Engine {
         for list in by_onset.values_mut().chain(by_ending.values_mut()) {
             list.sort_by(|a, b| a.1.total_cmp(&b.1));
         }
-        let mut customary: HashMap<String, Vec<u32>> = HashMap::new();
-        for (latin, id) in &model.customary {
-            customary.entry(latin.clone()).or_default().push(*id);
-        }
-        let mut pairs_from = vec![0u32; model.words.len() + 1];
-        for &(first, _, _) in &model.pairs {
-            pairs_from[first as usize + 1] += 1;
-        }
-        for i in 1..pairs_from.len() {
-            pairs_from[i] += pairs_from[i - 1];
-        }
-        Self {
-            onsets: by_onset,
-            endings: by_ending,
-            ending_count: width,
-            used,
-            trie,
-            syllables,
-            pairs_from,
-            longest_customary: customary.keys().map(String::len).max().unwrap_or(0),
-            customary,
-            edge: (model.words.first())
-                .filter(|w| w.text == EDGE)
-                .map(|_| Token::Word(0)),
-            model,
-            habits,
-            options,
-        }
+        self.onsets = by_onset;
+        self.endings = by_ending;
+        self.habits = habits;
     }
 
     pub fn habits(&self) -> &Habits {
@@ -686,6 +694,14 @@ impl Engine {
             score: last.score,
         }
     }
+}
+
+/// A number for each part of a sound, so that the sum of two is unique.
+fn numbers() -> (HashMap<Onset, u32>, HashMap<Ending, u32>) {
+    let endings: HashMap<Ending, u32> = Ending::all().map(|(e, _)| e).zip(0..).collect();
+    let width = endings.len() as u32;
+    let onsets = Onset::all().zip((0..).map(|i| i * width)).collect();
+    (onsets, endings)
 }
 
 /// The most that this many letters may cost.

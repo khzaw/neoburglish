@@ -3,6 +3,7 @@
 //! The hand-written rules are a first guess at these habits. `learn` improves
 //! them by reading what people actually typed.
 
+use crate::learn::Groups;
 use crate::sound::{Ending, Onset, sounds};
 use crate::spelling::{self, Cost, SHRINK};
 use std::collections::BTreeMap;
@@ -37,6 +38,20 @@ impl Habits {
             endings: Ending::all()
                 .map(|(e, _)| (e, spelling::ending(e)))
                 .collect(),
+        }
+    }
+
+    /// Every spelling of any sound.
+    pub(crate) fn groups(&self) -> Groups {
+        fn all<'a>(lists: impl Iterator<Item = &'a Spellings>) -> Vec<String> {
+            let mut all: Vec<String> = lists.flatten().map(|x| x.0.clone()).collect();
+            all.sort();
+            all.dedup();
+            all
+        }
+        Groups {
+            onsets: all(self.onsets.values()),
+            endings: all(self.endings.values()),
         }
     }
 

@@ -1,19 +1,21 @@
 //! Command-line tool for trying and scoring the engine.
 
-use neoburglish::{Engine, Habits, Model, Options, normalize::normalize};
-use std::io::{BufRead, IsTerminal, Write, stdin, stdout};
+use neoburglish::{Engine, Habits, Model, Options, Person, Suggestion, normalize::normalize};
+use std::io::{BufRead, ErrorKind, IsTerminal, Write, stdin, stdout};
 use std::{env, error::Error, fs, time::Instant};
 
 const USAGE: &str = "\
 Usage: neoburglish [OPTION]... [COMMAND]
 
-  (no command)          type Burglish, one line at a time
+  (no command)          type Burglish, one line at a time; with --person, type
+                        a number to choose that suggestion for the last line
   say TEXT...           show suggestions for TEXT
   eval FILE...          score against lines of <latin><tab><burmese>
       --misses          also list the lines that weren't the first choice
 
   --model FILE          default: data/model.bin
   --spelling FILE       a table made by `learn`; default: data/spelling.tsv
+  --person FILE         learn from what you type; FILE keeps counts, not text
   --hand-rules          spell by the hand-written rules instead
   --sure                show how sure the engine is of each word
   --no-words            ignore the word list and counts";
@@ -39,6 +41,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     let path = value("--model")?.unwrap_or_else(|| "data/model.bin".to_owned());
     let spelling = value("--spelling")?;
+    let person = value("--person")?;
     let bytes = fs::read(&path).map_err(|e| {
         format!(
             "can't read {path}: {e}\nRun data/fetch.sh and build the model first; see README.md."
@@ -50,7 +53,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         None if hand_rules => Habits::rules(),
         None => Habits::learned(),
     };
-    let engine = Engine::with_habits(
+    let mut engine = Engine::with_habits(
         Model::from_bytes(&bytes)?,
         habits,
         Options {
@@ -59,8 +62,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         },
     );
 
+    let mut diary = match person {
+        Some(file) => Some(Diary::open(file, &mut engine)?),
+        None => None,
+    };
+
     match args.split_first() {
-        None => repl(&engine, sure),
+        None => repl(&mut engine, sure, diary.as_mut()),
         Some((c, rest)) if c == "say" && !rest.is_empty() => {
             show(&engine, &rest.join(" "), sure);
             Ok(())
@@ -85,18 +93,76 @@ fn show(engine: &Engine, line: &str, sure: bool) {
     }
 }
 
-fn repl(engine: &Engine, sure: bool) -> Result<(), Box<dyn Error>> {
+/// One person's learned habits, saved after every line.
+struct Diary {
+    file: String,
+    everyone: Habits,
+    person: Person,
+}
+
+impl Diary {
+    fn open(file: String, engine: &mut Engine) -> Result<Self, Box<dyn Error>> {
+        let person = match fs::read_to_string(&file) {
+            Ok(text) => Person::from_text(&text).map_err(|e| format!("can't read {file}: {e}"))?,
+            Err(e) if e.kind() == ErrorKind::NotFound => Person::default(),
+            Err(e) => return Err(format!("can't read {file}: {e}").into()),
+        };
+        let everyone = engine.habits().clone();
+        engine.set_habits(person.habits(&everyone));
+        Ok(Self {
+            file,
+            everyone,
+            person,
+        })
+    }
+
+    /// Learns from a line, and from the suggestion chosen for it if any.
+    fn learn(
+        &mut self,
+        engine: &mut Engine,
+        line: &str,
+        chosen: Option<&Suggestion>,
+    ) -> Result<(), Box<dyn Error>> {
+        match chosen {
+            Some(chosen) => self.person.confirm(engine, line, chosen),
+            None => self.person.read(engine, line),
+        }
+        engine.set_habits(self.person.habits(&self.everyone));
+        fs::write(&self.file, self.person.to_text())?;
+        Ok(())
+    }
+}
+
+fn repl(
+    engine: &mut Engine,
+    sure: bool,
+    mut diary: Option<&mut Diary>,
+) -> Result<(), Box<dyn Error>> {
     let interactive = stdin().is_terminal();
+    let mut last = String::new();
     loop {
         if interactive {
             print!("> ");
             stdout().flush()?;
         }
         let mut line = String::new();
-        if stdin().lock().read_line(&mut line)? == 0 {
+        let done = stdin().lock().read_line(&mut line)? == 0;
+        let line = line.trim();
+        let number = line.parse::<usize>().ok().and_then(|n| n.checked_sub(1));
+        if let (Some(diary), false) = (&mut diary, last.is_empty()) {
+            let options = engine.suggest(&last, 5);
+            let chosen = number.and_then(|n| options.get(n));
+            diary.learn(engine, &last, chosen)?;
+            if chosen.is_some() {
+                last.clear();
+                continue;
+            }
+        }
+        if done {
             return Ok(());
         }
-        show(engine, line.trim(), sure);
+        show(engine, line, sure);
+        last = line.to_owned();
     }
 }
 
