@@ -52,5 +52,6 @@ chosen by other people. Use the `-dev` files to improve the rules. Keep the
 
 ## Licence
 
-Data sources and their terms are in [data/README.md](data/README.md). A licence
-for the code hasn't been chosen yet.
+The code is under the [MIT License](LICENSE). The language data it downloads has
+its own terms, and the built `data/model.bin` is for non-commercial use only. See
+[data/README.md](data/README.md).

@@ -3,6 +3,7 @@ name = "neoburglish"
 version = "0.1.0"
 edition = "2024"
 description = "Burglish (Latin-typed Burmese) to Unicode Burmese transliteration engine"
+license = "MIT"
 publish = false
 default-run = "neoburglish"
 
