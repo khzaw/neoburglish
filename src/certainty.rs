@@ -3,7 +3,7 @@
 //! It draws many readings of the whole message, likely ones more often, and
 //! counts how many of them agree with the best reading on each word.
 
-use crate::decode::{Engine, Run, Suggestion, Token, chunks};
+use crate::decode::{Engine, Run, Segment, Suggestion, Token};
 
 const DRAWS: usize = 100;
 
@@ -22,24 +22,35 @@ impl Engine {
     /// The best reading of `input` and, for each of its segments, the chance
     /// from 0 to 1 that it is right.
     pub fn check(&self, input: &str) -> Option<(Suggestion, Vec<f32>)> {
-        let best = self.suggest(input, 1).into_iter().next()?;
-        let mut sure = Vec::with_capacity(best.segments.len());
-        for chunk in chunks(input) {
-            if !input.as_bytes()[chunk.start].is_ascii_alphabetic() {
+        let (readings, sure) = self.check_around(input, &[], 1);
+        Some((readings.into_iter().next()?, sure))
+    }
+
+    /// The same as `suggest_around`, with the chance that each segment of the
+    /// first reading is right.
+    pub fn check_around(
+        &self,
+        input: &str,
+        fixed: &[Segment],
+        limit: usize,
+    ) -> (Vec<Suggestion>, Vec<f32>) {
+        let parts = self.parts(input, fixed);
+        let mut sure = Vec::new();
+        for (_, run) in &parts {
+            let Some(run) = run else {
                 sure.push(1.0);
                 continue;
-            }
-            let run = self.read_run(input, chunk);
-            let path = best_path(&run);
+            };
+            let path = best_path(run);
             let mut agree = vec![0usize; path.len()];
-            for draw in self.draws(&run) {
+            for draw in self.draws(run) {
                 for (word, n) in path.iter().zip(&mut agree) {
-                    *n += usize::from(self.agree(&run, &path, &draw, *word));
+                    *n += usize::from(self.agree(run, &path, &draw, *word));
                 }
             }
             sure.extend(agree.iter().map(|&n| n as f32 / DRAWS as f32));
         }
-        Some((best, sure))
+        (self.join(input, &parts, limit), sure)
     }
 
     fn draws(&self, run: &Run) -> Vec<Path> {

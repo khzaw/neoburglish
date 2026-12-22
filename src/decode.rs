@@ -10,7 +10,7 @@ use crate::model::{EDGE, Model};
 use crate::slips;
 use crate::sound::{self, Ending, Onset, Sound};
 use crate::spelling::{Cost, SHRINK};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 
 /// Partial sentences kept at each position.
@@ -271,20 +271,44 @@ impl Engine {
 
     /// The best readings of `input`, best first, with no repeated texts.
     pub fn suggest(&self, input: &str, limit: usize) -> Vec<Suggestion> {
-        let mut results = vec![Suggestion {
-            text: String::new(),
-            segments: Vec::new(),
-            score: 0.0,
-        }];
-        for chunk in chunks(input) {
-            let options = if input.as_bytes()[chunk.start].is_ascii_alphabetic() {
-                self.decode_run(input, chunk, limit)
+        self.suggest_around(input, &[], limit)
+    }
+
+    /// The best readings of `input` that contain the words in `fixed`, which
+    /// come from an earlier suggestion. The words around them are read again.
+    pub fn suggest_around(&self, input: &str, fixed: &[Segment], limit: usize) -> Vec<Suggestion> {
+        self.join(input, &self.parts(input, fixed), limit)
+    }
+
+    /// Reads each run of Latin letters. Everything else is `None`.
+    pub(crate) fn parts(&self, input: &str, fixed: &[Segment]) -> Vec<(Range<usize>, Option<Run>)> {
+        chunks(input)
+            .into_iter()
+            .map(|chunk| {
+                let latin = input.as_bytes()[chunk.start].is_ascii_alphabetic();
+                let run = latin.then(|| self.read_run(input, chunk.clone(), fixed));
+                (chunk, run)
+            })
+            .collect()
+    }
+
+    /// The best ways to put the readings of all parts together.
+    pub(crate) fn join(
+        &self,
+        input: &str,
+        parts: &[(Range<usize>, Option<Run>)],
+        limit: usize,
+    ) -> Vec<Suggestion> {
+        let mut results = vec![Suggestion::default()];
+        for (chunk, run) in parts {
+            let options = if let Some(run) = run {
+                self.readings(input, run, limit)
             } else {
                 let text = input[chunk.clone()].to_owned();
                 vec![Suggestion {
                     segments: vec![Segment {
                         text: text.clone(),
-                        source: chunk,
+                        source: chunk.clone(),
                     }],
                     text,
                     score: 0.0,
@@ -321,9 +345,8 @@ impl Engine {
             .collect()
     }
 
-    /// Decodes a run of Latin letters and single spaces.
-    fn decode_run(&self, input: &str, run: Range<usize>, limit: usize) -> Vec<Suggestion> {
-        let run = self.read_run(input, run);
+    /// The best readings of one run, with no repeated texts.
+    fn readings(&self, input: &str, run: &Run, limit: usize) -> Vec<Suggestion> {
         let mut out: Vec<Suggestion> = Vec::new();
         for h in &run.chart[run.at.len()] {
             let s = self.trace(input, &run.at, &run.chart, *h);
@@ -337,7 +360,8 @@ impl Engine {
         out
     }
 
-    pub(crate) fn read_run(&self, input: &str, run: Range<usize>) -> Run {
+    /// Finds the readings of a run of Latin letters and single spaces.
+    fn read_run(&self, input: &str, run: Range<usize>, fixed: &[Segment]) -> Run {
         let mut letters = String::new();
         let mut at = Vec::new();
         for (i, c) in input[run.clone()].char_indices() {
@@ -353,6 +377,7 @@ impl Engine {
 
         let word_ends: Vec<usize> = (0..n).map(word_end).collect();
         let matches = self.matches(&letters, &word_ends);
+        let fixed_arcs = self.fixed_arcs(&at, fixed);
 
         let edge = |text: Option<char>| {
             let open = text.is_none_or(|c| matches!(c, '.' | '?' | '!' | '။' | '\n'));
@@ -368,7 +393,16 @@ impl Engine {
             if i > 0 && chart[i].is_empty() {
                 continue;
             }
-            for arc in self.arcs(&letters, i, &matches, &spaced, word_ends[i]) {
+            let arcs = match fixed_arcs.get(&i) {
+                Some(arcs) => arcs.clone(),
+                None => {
+                    let stop = fixed_arcs.range(i..).next().map_or(n, |x| *x.0);
+                    let mut arcs = self.arcs(&letters, i, &matches, &spaced, word_ends[i]);
+                    arcs.retain(|a| a.end <= stop);
+                    arcs
+                }
+            };
+            for arc in arcs {
                 let latin = &letters[i..arc.end];
                 let (done, open) = chart.split_at_mut(arc.end);
                 let (open, best) = (&mut open[0], &mut best[arc.end]);
@@ -400,6 +434,10 @@ impl Engine {
                 }
             }
         }
+        if chart[n].is_empty() && !fixed_arcs.is_empty() {
+            // The letters between the fixed words can't be read on their own.
+            return self.read_run(input, run, &[]);
+        }
         for h in &mut chart[n] {
             h.score += self.ending_score(h.token, ends);
         }
@@ -411,6 +449,47 @@ impl Engine {
             ends,
             chart,
         }
+    }
+
+    /// The only thing that may start at the first letter of each fixed word.
+    fn fixed_arcs(&self, at: &[usize], fixed: &[Segment]) -> BTreeMap<usize, Vec<Arc>> {
+        let mut out = BTreeMap::new();
+        for word in fixed {
+            let first = at.binary_search(&word.source.start);
+            let last = at.binary_search(&word.source.end.wrapping_sub(1));
+            let (Ok(first), Ok(last)) = (first, last) else {
+                continue;
+            };
+            // Names have entries of their own, so one text can be two words.
+            let words = (0..).zip(&self.model.words);
+            let mut tokens: Vec<Token> = words
+                .filter(|(_, w)| w.text == word.text)
+                .map(|(i, _)| Token::Word(i))
+                .collect();
+            if tokens.is_empty() {
+                let syllables = (0..).zip(&self.model.syllables);
+                tokens.extend(
+                    syllables
+                        .filter(|(_, s)| s.0 == word.text)
+                        .map(|(i, _)| Token::Syllable(i)),
+                );
+            }
+            if tokens.is_empty() && word.text.is_ascii() {
+                tokens.push(Token::Latin);
+            }
+            let arcs: Vec<Arc> = tokens
+                .into_iter()
+                .map(|token| Arc {
+                    token,
+                    end: last + 1,
+                    cost: 0.0,
+                })
+                .collect();
+            if first <= last && !arcs.is_empty() {
+                out.insert(first, arcs);
+            }
+        }
+        out
     }
 
     /// Every sound that could start at each position, sorted by sound.

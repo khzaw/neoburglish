@@ -252,3 +252,45 @@ fn what_a_person_teaches_is_counts_without_messages() {
     own.set_habits(person.habits(engine.habits()));
     assert_eq!(own.suggest("mingalarpar", 1)[0].text, "မင်္ဂလာပါ");
 }
+
+#[test]
+fn the_rest_is_read_around_a_chosen_word() {
+    let engine = Engine::new(model());
+    let input = "nay kaung lar";
+    let first = &engine.suggest(input, 1)[0];
+    let last = first.segments.last().unwrap().clone();
+    let (before, _) = first.segments.split_at(first.segments.len() - 1);
+    // With the other words kept, only readings of "lar" are left.
+    let options = engine.suggest_around(input, before, 5);
+    assert_eq!(options[0].text, first.text);
+    assert!(options.len() > 1);
+    assert!(options.iter().all(|s| s.segments.starts_with(before)));
+    // A chosen word stays, however unlikely.
+    let other = options[1].segments.last().unwrap().clone();
+    assert_ne!(other, last);
+    let (readings, sure) = engine.check_around(input, std::slice::from_ref(&other), 5);
+    assert!(readings.iter().all(|s| s.segments.contains(&other)));
+    assert_eq!(sure.len(), readings[0].segments.len());
+    assert_eq!(sure.last(), Some(&1.0));
+}
+
+#[test]
+fn a_typed_word_can_be_kept_in_latin() {
+    let engine = Engine::new(model());
+    let input = "nay lar ok";
+    let keep = Segment {
+        text: "lar".to_owned(),
+        source: 4..7,
+    };
+    let kept = &engine.suggest_around(input, std::slice::from_ref(&keep), 1)[0];
+    assert!(kept.segments.contains(&keep), "{kept:?}");
+    // Fixed words that don't fit the input are ignored.
+    let wrong = Segment {
+        text: "lar".to_owned(),
+        source: 5..90,
+    };
+    assert_eq!(
+        engine.suggest_around(input, &[wrong], 3),
+        engine.suggest(input, 3)
+    );
+}
