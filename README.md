@@ -23,7 +23,13 @@ cargo run --release --bin build-model -- data/raw data/customary.tsv data/names.
 cargo run --release
 ```
 
-Then type a line and press Enter.
+Then type a line and press Enter. With `--sure`, it shows how sure it is of each
+word:
+
+```
+> bar loke nay le
+ဘာ 99%  လုပ် 100%  နေ 100%  လဲ 51%
+```
 
 ## How it works
 
@@ -35,6 +41,7 @@ Then type a line and press Enter.
 | `src/spelling.rs` | Hand-written rules, the first guess that learning starts from |
 | `src/slips.rs` | Slips of the finger: missing, doubled, swapped and neighbouring letters |
 | `src/decode.rs` | Finds the best readings of a whole phrase |
+| `src/certainty.rs` | How sure the engine is of each word |
 | `src/normalize.rs` | Gives Burmese text one consistent Unicode form |
 | `src/model.rs` | Compact file format for the language data |
 | `src/bin/build_model.rs` | Turns the downloaded word lists into `data/model.bin` |

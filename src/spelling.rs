@@ -9,8 +9,8 @@ use std::collections::HashMap;
 pub type Cost = f32;
 type Options = &'static [(&'static str, Cost)];
 
-/// Cost of an unstressed syllable shrinking to a short "a".
-const SHRINK: Cost = 1.5;
+/// Cost of an unstressed syllable shrinking, on top of how it is then spelled.
+pub const SHRINK: Cost = 1.5;
 /// Cost of a bare consonant typed for its inherent vowel, as in "k" for က.
 const BARE: Cost = 3.5;
 
@@ -21,7 +21,7 @@ fn vowels(rime: Rime, tone: Tone) -> Options {
     use Rime::*;
     let heavy = tone == Tone::Heavy;
     match rime {
-        Shrunk => &[("a", SHRINK)],
+        Shrunk => &[("a", 0.0)],
         A => &[("a", 0.0), ("ah", 2.0), ("ar", 2.0), ("u", 3.0)],
         Ar => &[("ar", 0.0), ("a", 0.3), ("ah", 1.2), ("aa", 1.8), ("r", 3.0)],
         I if heavy => &[("i", 0.2), ("ee", 0.2), ("e", 1.8), ("y", 2.2), ("ie", 2.2)],

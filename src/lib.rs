@@ -5,6 +5,7 @@
 //! words are, alone and next to each other. It has no dependencies and does no
 //! I/O, so the same code can run natively or in a browser.
 
+mod certainty;
 pub mod decode;
 pub mod habits;
 pub mod learn;

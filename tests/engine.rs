@@ -159,6 +159,24 @@ fn segments_cover_the_letters_they_came_from() {
 }
 
 #[test]
+fn unsure_words_are_marked() {
+    let engine = Engine::new(model());
+    let input = "nay kaung lar? kyat 500";
+    let (best, sure) = engine.check(input).unwrap();
+    assert_eq!(best, engine.suggest(input, 1)[0]);
+    assert_eq!(sure.len(), best.segments.len());
+    assert!(sure.iter().all(|p| (0.0..=1.0).contains(p)));
+    assert_eq!(
+        engine.check(input).unwrap().1,
+        sure,
+        "same answer each time"
+    );
+    // "lar" on its own could be လာ or လား, but a greeting settles it.
+    let alone = engine.check("lar").unwrap().1[0];
+    assert!(alone < sure[2], "{alone} {sure:?}");
+}
+
+#[test]
 fn one_word_can_be_changed_on_its_own() {
     let input = "nay kaung lar";
     let engine = Engine::new(model());

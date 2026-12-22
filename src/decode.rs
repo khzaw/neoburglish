@@ -9,7 +9,7 @@ use crate::habits::Habits;
 use crate::model::{EDGE, Model};
 use crate::slips;
 use crate::sound::{self, Ending, Onset, Sound};
-use crate::spelling::Cost;
+use crate::spelling::{Cost, SHRINK};
 use std::collections::HashMap;
 use std::ops::Range;
 
@@ -67,7 +67,7 @@ pub struct Segment {
     pub source: Range<usize>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Suggestion {
     pub text: String,
     pub segments: Vec<Segment>,
@@ -76,7 +76,7 @@ pub struct Suggestion {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-enum Token {
+pub(crate) enum Token {
     Word(u32),
     Syllable(u32),
     Latin,
@@ -98,13 +98,26 @@ struct Arc {
 }
 
 #[derive(Clone, Copy)]
-struct Hyp {
-    score: f32,
-    token: Token,
-    start: usize,
+pub(crate) struct Hyp {
+    pub(crate) score: f32,
+    pub(crate) token: Token,
+    pub(crate) start: usize,
+    pub(crate) cost: Cost,
     /// (position, index) of the hypothesis this one extends.
-    prev: Option<(usize, usize)>,
+    pub(crate) prev: Option<(usize, usize)>,
     text_hash: u64,
+}
+
+/// Everything found out about a run of Latin letters.
+pub(crate) struct Run {
+    pub(crate) letters: String,
+    /// Where each letter is in the input.
+    pub(crate) at: Vec<usize>,
+    /// The sentence edge, if the run starts or ends at one.
+    pub(crate) starts: Option<Token>,
+    pub(crate) ends: Option<Token>,
+    /// The best partial sentences ending at each letter.
+    pub(crate) chart: Vec<Vec<Hyp>>,
 }
 
 /// A point in the trie of known words, reached by a sequence of sounds.
@@ -197,9 +210,10 @@ impl Engine {
         }
         let mut by_ending: HashMap<String, Vec<(u32, Cost)>> = HashMap::new();
         for (e, spellings) in &habits.endings {
+            let shrink = if *e == Ending::SHRUNK { SHRINK } else { 0.0 };
             for (latin, cost) in spellings {
                 let slot = by_ending.entry(latin.clone()).or_default();
-                slot.push((endings[e], *cost));
+                slot.push((endings[e], cost + shrink));
             }
         }
         for list in by_onset.values_mut().chain(by_ending.values_mut()) {
@@ -301,6 +315,21 @@ impl Engine {
 
     /// Decodes a run of Latin letters and single spaces.
     fn decode_run(&self, input: &str, run: Range<usize>, limit: usize) -> Vec<Suggestion> {
+        let run = self.read_run(input, run);
+        let mut out: Vec<Suggestion> = Vec::new();
+        for h in &run.chart[run.at.len()] {
+            let s = self.trace(input, &run.at, &run.chart, *h);
+            if !out.iter().any(|o| o.text == s.text) {
+                out.push(s);
+            }
+            if out.len() == limit {
+                break;
+            }
+        }
+        out
+    }
+
+    pub(crate) fn read_run(&self, input: &str, run: Range<usize>) -> Run {
         let mut letters = String::new();
         let mut at = Vec::new();
         for (i, c) in input[run.clone()].char_indices() {
@@ -347,6 +376,7 @@ impl Engine {
                             score,
                             token: arc.token,
                             start: i,
+                            cost: arc.cost,
                             prev: before.map(|(k, _)| (i, k)),
                             text_hash: self.extend_hash(hash, arc.token, latin),
                         });
@@ -362,26 +392,17 @@ impl Engine {
                 }
             }
         }
-        if let Some(edge) = ends.filter(|_| self.options.language_data) {
-            for h in &mut chart[n] {
-                if let (Token::Word(w), Token::Word(e)) = (h.token, edge) {
-                    h.score += WORDS * self.follows(w, e);
-                }
-            }
+        for h in &mut chart[n] {
+            h.score += self.ending_score(h.token, ends);
         }
         prune(&mut chart[n]);
-
-        let mut out: Vec<Suggestion> = Vec::new();
-        for h in &chart[n] {
-            let s = self.trace(input, &at, &chart, *h);
-            if !out.iter().any(|o| o.text == s.text) {
-                out.push(s);
-            }
-            if out.len() == limit {
-                break;
-            }
+        Run {
+            letters,
+            at,
+            starts,
+            ends,
+            chart,
         }
-        out
     }
 
     /// Every sound that could start at each position, sorted by sound.
@@ -585,7 +606,7 @@ impl Engine {
         }
     }
 
-    fn language_score(&self, prev: Option<Token>, token: Token) -> f32 {
+    pub(crate) fn language_score(&self, prev: Option<Token>, token: Token) -> f32 {
         if !self.options.language_data {
             return 0.0;
         }
@@ -596,6 +617,16 @@ impl Engine {
                 Some(Token::Word(p)) => WORDS * self.follows(p, w),
                 _ => WORDS * self.model.words[w as usize].logp,
             },
+        }
+    }
+
+    /// Score for the message ending after `last`.
+    pub(crate) fn ending_score(&self, last: Token, ends: Option<Token>) -> f32 {
+        match (last, ends) {
+            (Token::Word(w), Some(Token::Word(edge))) if self.options.language_data => {
+                WORDS * self.follows(w, edge)
+            }
+            _ => 0.0,
         }
     }
 
@@ -610,7 +641,7 @@ impl Engine {
         }
     }
 
-    fn text<'a>(&'a self, token: Token, latin: &'a str) -> &'a str {
+    pub(crate) fn text<'a>(&'a self, token: Token, latin: &'a str) -> &'a str {
         match token {
             Token::Word(w) => &self.model.words[w as usize].text,
             Token::Syllable(s) => &self.model.syllables[s as usize].0,
@@ -678,7 +709,7 @@ fn prune(hyps: &mut Vec<Hyp>) {
 }
 
 /// Splits input into runs of Latin words and everything else, which is copied.
-fn chunks(input: &str) -> Vec<Range<usize>> {
+pub(crate) fn chunks(input: &str) -> Vec<Range<usize>> {
     let bytes = input.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;

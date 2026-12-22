@@ -15,6 +15,7 @@ Usage: neoburglish [OPTION]... [COMMAND]
   --model FILE          default: data/model.bin
   --spelling FILE       a table made by `learn`; default: data/spelling.tsv
   --hand-rules          spell by the hand-written rules instead
+  --sure                show how sure the engine is of each word
   --no-words            ignore the word list and counts";
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -26,7 +27,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             .is_some()
     };
     let (no_words, hand_rules) = (flag("--no-words"), flag("--hand-rules"));
-    let misses = flag("--misses");
+    let (misses, sure) = (flag("--misses"), flag("--sure"));
     if flag("--help") || flag("-h") {
         println!("{USAGE}");
         return Ok(());
@@ -59,9 +60,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
 
     match args.split_first() {
-        None => repl(&engine),
+        None => repl(&engine, sure),
         Some((c, rest)) if c == "say" && !rest.is_empty() => {
-            show(&engine, &rest.join(" "));
+            show(&engine, &rest.join(" "), sure);
             Ok(())
         }
         Some((c, rest)) if c == "eval" && !rest.is_empty() => {
@@ -71,13 +72,20 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 }
 
-fn show(engine: &Engine, line: &str) {
+fn show(engine: &Engine, line: &str, sure: bool) {
+    if sure {
+        let (best, sure) = engine.check(line).unwrap_or_default();
+        let words = best.segments.iter().zip(sure);
+        let words = words.map(|(s, p)| format!("{} {:.0}%", s.text, 100.0 * p));
+        println!("{}", words.collect::<Vec<_>>().join("  "));
+        return;
+    }
     for (i, s) in engine.suggest(line, 5).iter().enumerate() {
         println!("{}. {}", i + 1, s.text);
     }
 }
 
-fn repl(engine: &Engine) -> Result<(), Box<dyn Error>> {
+fn repl(engine: &Engine, sure: bool) -> Result<(), Box<dyn Error>> {
     let interactive = stdin().is_terminal();
     loop {
         if interactive {
@@ -88,7 +96,7 @@ fn repl(engine: &Engine) -> Result<(), Box<dyn Error>> {
         if stdin().lock().read_line(&mut line)? == 0 {
             return Ok(());
         }
-        show(engine, line.trim());
+        show(engine, line.trim(), sure);
     }
 }
 

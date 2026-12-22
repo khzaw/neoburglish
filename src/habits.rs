@@ -4,7 +4,7 @@
 //! them by reading what people actually typed.
 
 use crate::sound::{Ending, Onset, sounds};
-use crate::spelling::{self, Cost};
+use crate::spelling::{self, Cost, SHRINK};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -73,12 +73,17 @@ impl Habits {
                     }
                     let middle = start + a.len();
                     for &ending in endings {
+                        let shrink = if ending == Ending::SHRUNK {
+                            SHRINK
+                        } else {
+                            0.0
+                        };
                         for (b, cb) in self.endings.get(&ending)? {
                             let end = middle + b.len();
                             if end == start || !latin[middle..].starts_with(b.as_str()) {
                                 continue;
                             }
-                            let cost = before.cost + ca + cb;
+                            let cost = before.cost + ca + cb + shrink;
                             let cell = &mut reach[k + 1][end];
                             if cell.is_none_or(|c| cost < c.cost) {
                                 *cell = Some(Cell {
