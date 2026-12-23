@@ -11,7 +11,8 @@ The engine looks at every way to split what you typed, then ranks the readings
 by how likely the spelling is, how common the words are, and which words usually
 follow each other. It handles different spellings of the same word, shorthand
 such as `ny kg lr`, and typing slips. It works out tones, and needs no capitals
-for stacked consonants. Output is in Unicode.
+for stacked consonants. It puts spaces between phrases, where Burmese writers
+tend to put them. Output is in Unicode.
 
 [neoburglish-web](https://github.com/khzaw/neoburglish-web) is a web page that
 uses it.
@@ -45,6 +46,7 @@ word:
 | `src/spelling.rs` | Hand-written rules, the first guess that learning starts from |
 | `src/slips.rs` | Slips of the finger: missing, doubled, swapped and neighbouring letters |
 | `src/decode.rs` | Finds the best readings of a whole phrase |
+| `src/spaces.rs` | Where to put spaces |
 | `src/certainty.rs` | How sure the engine is of each word |
 | `src/normalize.rs` | Gives Burmese text one consistent Unicode form |
 | `src/model.rs` | Compact file format for the language data |
@@ -52,6 +54,7 @@ word:
 | `data/spelling.tsv` | The learned chances the engine uses |
 | `data/customary.tsv` | Spellings that don't follow the rules, such as `kyat` |
 | `data/names.tsv` | Which words follow each other in names of people and places |
+| `data/spaces.tsv` | How readily writers put a space after and before each word |
 
 Spelling alone can't tell which reading is a real word, because one spelling fits
 many sounds. To see the difference, add `--no-words`.

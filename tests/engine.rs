@@ -91,6 +91,20 @@ fn context_picks_the_tone() {
 }
 
 #[test]
+fn phrases_are_spaced() {
+    assert_eq!(first("nay kaung lar kyaung thar"), "နေကောင်းလား ကျောင်းသား");
+    assert_eq!(first("naykaunglarkyaungthar"), "နေကောင်းလား ကျောင်းသား");
+    let found = Engine::new(model()).suggest("nay kaung lar kyaung thar", 10);
+    let unspaced: std::collections::HashSet<_> =
+        found.iter().map(|s| s.text.replace(' ', "")).collect();
+    assert_eq!(
+        unspaced.len(),
+        found.len(),
+        "readings differ in more than spaces"
+    );
+}
+
+#[test]
 fn shrunk_syllables_and_customary_spellings_are_read() {
     assert_eq!(first("phayar"), "ဘုရား");
     assert_eq!(first("kyat"), "ကျပ်");

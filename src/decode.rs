@@ -6,9 +6,10 @@
 //! early wrong split can't block a better one.
 
 use crate::habits::Habits;
-use crate::model::{EDGE, Model};
+use crate::model::{EDGE, Model, Word};
 use crate::slips;
 use crate::sound::{self, Ending, Onset, Sound};
+use crate::spaces::Spaces;
 use crate::spelling::{Cost, SHRINK};
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
@@ -150,6 +151,9 @@ pub struct Engine {
     longest_customary: usize,
     /// The word that stands for the start and end of a sentence.
     edge: Option<Token>,
+    spaces: Spaces,
+    /// The first of the entries for words in names, which come last.
+    names: u32,
 }
 
 impl Engine {
@@ -210,6 +214,8 @@ impl Engine {
         for i in 1..pairs_from.len() {
             pairs_from[i] += pairs_from[i - 1];
         }
+        let sorted = |w: &[Word]| w[0].text < w[1].text;
+        let everyday = model.words.windows(2).take_while(|w| sorted(w)).count() + 1;
         let mut engine = Self {
             onsets: HashMap::new(),
             endings: HashMap::new(),
@@ -223,6 +229,8 @@ impl Engine {
             edge: (model.words.first())
                 .filter(|w| w.text == EDGE)
                 .map(|_| Token::Word(0)),
+            spaces: Spaces::learned(),
+            names: everyday as u32,
             model,
             habits: Habits::default(),
             options,
@@ -350,7 +358,7 @@ impl Engine {
         let mut out: Vec<Suggestion> = Vec::new();
         for h in &run.chart[run.at.len()] {
             let s = self.trace(input, &run.at, &run.chart, *h);
-            if !out.iter().any(|o| o.text == s.text) {
+            if !out.iter().any(|o| same_letters(o, &s)) {
                 out.push(s);
             }
             if out.len() == limit {
@@ -736,6 +744,18 @@ impl Engine {
         }
     }
 
+    /// Whether a space goes between two Burmese words.
+    fn spaced(&self, first: Token, second: Token) -> bool {
+        // The parts of a name stay together, and so do those of an unknown word.
+        let part = |t| match t {
+            Token::Word(w) => w >= self.names,
+            _ => true,
+        };
+        self.options.language_data
+            && !(part(first) && part(second))
+            && (self.spaces).between(self.text(first, ""), self.text(second, ""))
+    }
+
     fn extend_hash(&self, hash: u64, token: Token, latin: &str) -> u64 {
         self.text(token, latin).bytes().fold(hash, |h, b| {
             (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
@@ -755,15 +775,22 @@ impl Engine {
         tokens.reverse();
         let mut text = String::new();
         let mut segments = Vec::new();
-        let mut before: Option<(bool, usize)> = None;
+        let mut before = None;
         for (token, source) in tokens {
             let word = self.text(token, &input[source.clone()]).to_owned();
-            // Burmese words run together, but Latin words keep their spaces.
-            let latin = word.is_ascii();
-            if before.is_some_and(|(prev, end)| end != source.start && (prev || latin)) {
-                text.push(' ');
+            if let (Some(before), Some(last)) = (before, segments.last()) {
+                let last: &Segment = last;
+                // Latin words keep the spaces around them.
+                let space = if last.text.is_ascii() || word.is_ascii() {
+                    last.source.end != source.start
+                } else {
+                    self.spaced(before, token)
+                };
+                if space {
+                    text.push(' ');
+                }
             }
-            before = Some((latin, source.end));
+            before = Some(token);
             text.push_str(&word);
             segments.push(Segment { text: word, source });
         }
@@ -773,6 +800,12 @@ impl Engine {
             score: last.score,
         }
     }
+}
+
+/// Whether two readings differ only in their spaces.
+fn same_letters(a: &Suggestion, b: &Suggestion) -> bool {
+    let letters = |s: &Suggestion| s.text.replace(' ', "");
+    letters(a) == letters(b)
 }
 
 /// A number for each part of a sound, so that the sum of two is unique.

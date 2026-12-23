@@ -141,12 +141,13 @@ def names():
                 print(kind, a, b, n, sep="\t")
 
 
-match sys.argv[1:]:
-    case ["fetch"]:
-        fetch()
-    case ["names"]:
-        names()
-    case ["latin", *rest] if not rest or rest[0] == "--without":
-        latin(rest[1:])
-    case _:
-        sys.exit(__doc__)
+if __name__ == "__main__":
+    match sys.argv[1:]:
+        case ["fetch"]:
+            fetch()
+        case ["names"]:
+            names()
+        case ["latin", *rest] if not rest or rest[0] == "--without":
+            latin(rest[1:])
+        case _:
+            sys.exit(__doc__)

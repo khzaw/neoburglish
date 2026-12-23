@@ -8,9 +8,15 @@
 | `customary.tsv`, written for this project | Spellings fixed by custom | MIT |
 | `names.tsv`, counted from [Wikidata](https://www.wikidata.org) labels | Word pairs in names of people and places | CC0 |
 | `spelling.tsv`, learned from Wikidata labels | How people spell each sound | CC0 |
+| `spaces.tsv`, learned from [Voice of America](https://burmese.voanews.com)'s Burmese news | Where writers put spaces | MIT; the articles are in the public domain |
 
 `model.bin` is built from the first three and is under the MIT License. Keep the
 credit to myWord if you pass it on.
+
+Voice of America's articles come from
+[Multilingual Open Text](https://github.com/bltlab/mot) by Chester Palen-Michel,
+June Kim and Constantine Lignos, a collection under CC BY 4.0. `spaces.tsv` holds
+two numbers for each word and none of the text. Keep the credit to them too.
 
 The [myx](myx/README.md) folder holds a separate spelling table under CC BY-SA 4.0.
 
@@ -24,6 +30,13 @@ python3 data/wikidata.py fetch
 python3 data/wikidata.py names > data/names.tsv
 python3 data/wikidata.py latin
 cargo run --release --bin learn -- data/spelling.tsv data/raw/latin-*.txt
+```
+
+## Rebuilding the spaces
+
+```sh
+python3 data/voa.py fetch
+python3 data/voa.py spaces > data/spaces.tsv
 ```
 
 ## Test names
