@@ -12,7 +12,7 @@ by how likely the spelling is, how common the words are, and which words usually
 follow each other. It handles different spellings of the same word, shorthand
 such as `ny kg lr`, and typing slips. It works out tones, and needs no capitals
 for stacked consonants. It puts spaces between phrases, where Burmese writers
-tend to put them. Output is in Unicode.
+tend to put them, unless you turn that off. Output is in Unicode.
 
 [neoburglish-web](https://github.com/khzaw/neoburglish-web) is a web page that
 uses it.
@@ -34,6 +34,9 @@ word:
 > bar loke nay le
 ဘာ 99%  လုပ် 100%  နေ 100%  လဲ 51%
 ```
+
+`--no-spaces` leaves out the spaces between phrases. In code, that is
+`Options { spaces: false, .. }`.
 
 ## How it works
 

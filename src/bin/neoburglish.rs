@@ -18,6 +18,7 @@ Usage: neoburglish [OPTION]... [COMMAND]
   --person FILE         learn from what you type; FILE keeps counts, not text
   --hand-rules          spell by the hand-written rules instead
   --sure                show how sure the engine is of each word
+  --no-spaces           don't put spaces between phrases
   --no-words            ignore the word list and counts";
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -30,6 +31,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     let (no_words, hand_rules) = (flag("--no-words"), flag("--hand-rules"));
     let (misses, sure) = (flag("--misses"), flag("--sure"));
+    let no_spaces = flag("--no-spaces");
     if flag("--help") || flag("-h") {
         println!("{USAGE}");
         return Ok(());
@@ -58,6 +60,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         habits,
         Options {
             language_data: !no_words,
+            spaces: !no_spaces,
             ..Options::default()
         },
     );

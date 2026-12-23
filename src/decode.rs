@@ -50,6 +50,8 @@ pub struct Options {
     pub language_data: bool,
     /// Allow for slips of the finger, such as a missing or doubled letter.
     pub slips: bool,
+    /// Put spaces between phrases. Off runs all Burmese words together.
+    pub spaces: bool,
 }
 
 impl Default for Options {
@@ -57,6 +59,7 @@ impl Default for Options {
         Self {
             language_data: true,
             slips: true,
+            spaces: true,
         }
     }
 }
@@ -263,6 +266,14 @@ impl Engine {
         self.onsets = by_onset;
         self.endings = by_ending;
         self.habits = habits;
+    }
+
+    pub fn options(&self) -> Options {
+        self.options
+    }
+
+    pub fn set_options(&mut self, options: Options) {
+        self.options = options;
     }
 
     pub fn habits(&self) -> &Habits {
@@ -751,7 +762,8 @@ impl Engine {
             Token::Word(w) => w >= self.names,
             _ => true,
         };
-        self.options.language_data
+        self.options.spaces
+            && self.options.language_data
             && !(part(first) && part(second))
             && (self.spaces).between(self.text(first, ""), self.text(second, ""))
     }

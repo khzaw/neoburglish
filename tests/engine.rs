@@ -94,7 +94,8 @@ fn context_picks_the_tone() {
 fn phrases_are_spaced() {
     assert_eq!(first("nay kaung lar kyaung thar"), "နေကောင်းလား ကျောင်းသား");
     assert_eq!(first("naykaunglarkyaungthar"), "နေကောင်းလား ကျောင်းသား");
-    let found = Engine::new(model()).suggest("nay kaung lar kyaung thar", 10);
+    let mut engine = Engine::new(model());
+    let found = engine.suggest("nay kaung lar kyaung thar", 10);
     let unspaced: std::collections::HashSet<_> =
         found.iter().map(|s| s.text.replace(' ', "")).collect();
     assert_eq!(
@@ -102,6 +103,13 @@ fn phrases_are_spaced() {
         found.len(),
         "readings differ in more than spaces"
     );
+    engine.set_options(Options {
+        spaces: false,
+        ..engine.options()
+    });
+    let text = |input| engine.suggest(input, 1)[0].text.clone();
+    assert_eq!(text("nay kaung lar kyaung thar"), "နေကောင်းလားကျောင်းသား");
+    assert_eq!(text("ok kaung"), "ok ကောင်း");
 }
 
 #[test]
@@ -220,6 +228,7 @@ fn spelling_alone_ignores_the_word_list() {
         Options {
             language_data: false,
             slips: false,
+            ..Options::default()
         },
     );
     assert!(
