@@ -38,6 +38,9 @@ const WORDS: f32 = 0.8;
 const UNKNOWN: f32 = 6.0;
 /// Advantage of a customary spelling, such as "kyat", over a regular reading.
 const CUSTOMARY: f32 = 3.0;
+/// Least score of a word that the writer has chosen for the same letters after
+/// the same word before.
+const CHOSEN: f32 = -1.0;
 /// Cost of a space in the middle of a word, as in "min ga lar par".
 const INNER_SPACE: f32 = 0.3;
 /// Cost of leaving a Latin word as typed: fixed part and per letter.
@@ -71,6 +74,16 @@ pub struct Segment {
     pub source: Range<usize>,
 }
 
+/// A word that the writer chose over the engine's own reading.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Choice {
+    /// The Burmese word before it, or empty if there was none.
+    pub before: String,
+    /// What was typed for it, in lowercase letters only.
+    pub latin: String,
+    pub text: String,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Suggestion {
     pub text: String,
@@ -83,6 +96,8 @@ pub struct Suggestion {
 pub(crate) enum Token {
     Word(u32),
     Syllable(u32),
+    /// An entry of `Engine::chosen`.
+    Chosen(u32),
     Latin,
 }
 
@@ -151,7 +166,12 @@ pub struct Engine {
     /// Word -> where its pairs start in `model.pairs`.
     pairs_from: Vec<u32>,
     customary: HashMap<String, Vec<u32>>,
-    longest_customary: usize,
+    /// The words that the writer has chosen, and what each was chosen after.
+    chosen: Vec<(Token, Vec<String>)>,
+    /// Latin spelling -> the words in `chosen` that were typed that way.
+    chosen_for: HashMap<String, Vec<u32>>,
+    /// Letters in the longest spelling in `customary` and `chosen_for`.
+    longest: usize,
     /// The word that stands for the start and end of a sentence.
     edge: Option<Token>,
     spaces: Spaces,
@@ -227,8 +247,10 @@ impl Engine {
             trie,
             syllables,
             pairs_from,
-            longest_customary: customary.keys().map(String::len).max().unwrap_or(0),
             customary,
+            chosen: Vec::new(),
+            chosen_for: HashMap::new(),
+            longest: 0,
             edge: (model.words.first())
                 .filter(|w| w.text == EDGE)
                 .map(|_| Token::Word(0)),
@@ -239,6 +261,7 @@ impl Engine {
             options,
         };
         engine.set_habits(habits);
+        engine.set_choices(&[]);
         engine
     }
 
@@ -266,6 +289,41 @@ impl Engine {
         self.onsets = by_onset;
         self.endings = by_ending;
         self.habits = habits;
+    }
+
+    /// Changes which words the writer is known to have chosen. The engine then
+    /// reads the same letters that way after the same word, and more readily
+    /// anywhere else.
+    pub fn set_choices(&mut self, choices: &[Choice]) {
+        let mut tokens: HashMap<&str, Vec<Token>> =
+            choices.iter().map(|c| (c.text.as_str(), vec![])).collect();
+        // Names have entries of their own, so one text can be two words.
+        for (i, word) in (0..).zip(&self.model.words) {
+            if let Some(found) = tokens.get_mut(word.text.as_str()) {
+                found.push(Token::Word(i));
+            }
+        }
+        for (i, (text, _)) in (0..).zip(&self.model.syllables) {
+            if let Some(found) = tokens.get_mut(text.as_str()).filter(|x| x.is_empty()) {
+                found.push(Token::Syllable(i));
+            }
+        }
+        self.chosen.clear();
+        self.chosen_for.clear();
+        for choice in choices {
+            let known = self.chosen_for.entry(choice.latin.clone()).or_default();
+            for &token in &tokens[choice.text.as_str()] {
+                let same = known.iter().find(|&&i| self.chosen[i as usize].0 == token);
+                if let Some(&i) = same {
+                    self.chosen[i as usize].1.push(choice.before.clone());
+                } else {
+                    known.push(self.chosen.len() as u32);
+                    self.chosen.push((token, vec![choice.before.clone()]));
+                }
+            }
+        }
+        let spellings = self.customary.keys().chain(self.chosen_for.keys());
+        self.longest = spellings.map(String::len).max().unwrap_or(0);
     }
 
     pub fn options(&self) -> Options {
@@ -614,13 +672,20 @@ impl Engine {
         }
         if self.options.language_data {
             self.words(start, matches, spaced, &mut out);
-            for end in start + 1..=letters.len().min(start + self.longest_customary) {
+            for end in start + 1..=letters.len().min(start + self.longest) {
                 let gaps = (start + 1..end).filter(|&i| spaced[i]).count() as f32 * INNER_SPACE;
                 let words = self.customary.get(&letters[start..end]);
                 out.extend(words.into_iter().flatten().map(|&w| Arc {
                     token: Token::Word(w),
                     end,
                     cost: gaps - CUSTOMARY,
+                }));
+                // However odd the spelling, it is how this writer spells it.
+                let words = self.chosen_for.get(&letters[start..end]);
+                out.extend(words.into_iter().flatten().map(|&i| Arc {
+                    token: Token::Chosen(i),
+                    end,
+                    cost: gaps,
                 }));
             }
             if start == 0 || spaced[start] {
@@ -639,9 +704,10 @@ impl Engine {
         out.dedup_by_key(|a| (a.token, a.end));
         if out.len() > ARCS {
             // Compare spans of different lengths by a rough allowance per
-            // letter. Leaving the word as typed always stays possible.
+            // letter. Leaving the word as typed always stays possible, and so
+            // does what the writer has chosen before.
             let key = |a: &Arc| match a.token {
-                Token::Latin => f32::NEG_INFINITY,
+                Token::Latin | Token::Chosen(_) => f32::NEG_INFINITY,
                 t => a.cost - self.language_score(None, t) - ALLOWANCE * (a.end - start) as f32,
             };
             out.sort_by(|a, b| key(a).total_cmp(&key(b)));
@@ -716,8 +782,16 @@ impl Engine {
         if !self.options.language_data {
             return 0.0;
         }
+        let prev = prev.map(|t| self.plain(t));
         match token {
             Token::Latin => 0.0,
+            Token::Chosen(i) => {
+                let (token, after) = &self.chosen[i as usize];
+                let score = self.language_score(prev, *token);
+                let before = prev.map_or("", |t| self.text(t, ""));
+                let again = after.iter().any(|x| x == before);
+                if again { score.max(CHOSEN) } else { score }
+            }
             Token::Syllable(s) => WORDS * (self.model.syllables[s as usize].1 - UNKNOWN),
             Token::Word(w) => match prev {
                 Some(Token::Word(p)) => WORDS * self.follows(p, w),
@@ -728,7 +802,7 @@ impl Engine {
 
     /// Score for the message ending after `last`.
     pub(crate) fn ending_score(&self, last: Token, ends: Option<Token>) -> f32 {
-        match (last, ends) {
+        match (self.plain(last), ends) {
             (Token::Word(w), Some(Token::Word(edge))) if self.options.language_data => {
                 WORDS * self.follows(w, edge)
             }
@@ -747,8 +821,17 @@ impl Engine {
         }
     }
 
+    /// The entry in the language data for a word that was chosen.
+    fn plain(&self, token: Token) -> Token {
+        match token {
+            Token::Chosen(i) => self.chosen[i as usize].0,
+            other => other,
+        }
+    }
+
     pub(crate) fn text<'a>(&'a self, token: Token, latin: &'a str) -> &'a str {
         match token {
+            Token::Chosen(i) => self.text(self.chosen[i as usize].0, latin),
             Token::Word(w) => &self.model.words[w as usize].text,
             Token::Syllable(s) => &self.model.syllables[s as usize].0,
             Token::Latin => latin,
@@ -758,7 +841,7 @@ impl Engine {
     /// Whether a space goes between two Burmese words.
     fn spaced(&self, first: Token, second: Token) -> bool {
         // The parts of a name stay together, and so do those of an unknown word.
-        let part = |t| match t {
+        let part = |t| match self.plain(t) {
             Token::Word(w) => w >= self.names,
             _ => true,
         };

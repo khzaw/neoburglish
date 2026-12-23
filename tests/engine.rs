@@ -1,8 +1,8 @@
 //! End-to-end behaviour on a tiny hand-made model, so no download is needed.
 
 use neoburglish::{
-    Engine, Habits, Model, Options, Person, Segment, Suggestion, model::Word, normalize::normalize,
-    sound,
+    Choice, Engine, Habits, Model, Options, Person, Segment, Suggestion, model::Word,
+    normalize::normalize, sound,
 };
 
 fn model() -> Model {
@@ -260,6 +260,37 @@ fn a_person_teaches_their_own_spelling() {
     }
     engine.set_habits(person.habits(&everyone));
     assert_eq!(read(&engine), "နေကောင်းလား");
+}
+
+#[test]
+fn a_word_chosen_once_is_read_first_the_next_time() {
+    let mut engine = Engine::new(model());
+    let read = |engine: &Engine, input| engine.suggest(input, 1)[0].text.clone();
+    let choice = |before: &str, latin: &str, text: &str| Choice {
+        before: before.to_owned(),
+        latin: latin.to_owned(),
+        text: text.to_owned(),
+    };
+    assert_eq!(read(&engine, "nay kaung lar"), "နေကောင်းလား");
+    engine.set_choices(&[choice("ကောင်း", "lar", "လာ")]);
+    assert_eq!(read(&engine, "nay kaung lar"), "နေကောင်းလာ");
+    // The words around it count: after another word, the usual reading holds.
+    engine.set_choices(&[choice("သား", "lar", "လာ")]);
+    assert_eq!(read(&engine, "nay kaung lar"), "နေကောင်းလား");
+    assert_eq!(read(&engine, "thar lar"), "သားလာ");
+    // The letters can be anything, and the word one that isn't in the list.
+    engine.set_choices(&[choice("", "zz", "ဇော်"), choice("ဇော်", "xqz", "နေ")]);
+    assert_eq!(read(&engine, "zz xqz"), "ဇော်နေ");
+    let sure = engine.check("zz xqz").unwrap().1;
+    assert!(sure.iter().all(|&p| p > 0.6), "{sure:?}");
+    // Words nobody has heard of are left out.
+    engine.set_choices(&[choice("", "lar", "ဟဟဟ")]);
+    assert_eq!(read(&engine, "nay kaung lar"), "နေကောင်းလား");
+    engine.set_choices(&[]);
+    assert_eq!(
+        engine.suggest("lar", 9),
+        Engine::new(model()).suggest("lar", 9)
+    );
 }
 
 #[test]

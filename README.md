@@ -93,6 +93,10 @@ cargo run --release -- --person me.tsv
 `me.tsv` stays on your device. It holds counts of how you spell each sound, and
 none of your messages.
 
+In code, `Engine::set_choices` also takes the words someone chose over the
+engine's own reading. The engine then reads those letters the same way after the
+same word, and more readily elsewhere.
+
 ## Testing
 
 ```sh

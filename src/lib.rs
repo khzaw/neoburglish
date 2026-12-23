@@ -17,7 +17,7 @@ pub mod sound;
 pub mod spaces;
 pub mod spelling;
 
-pub use decode::{Engine, Options, Segment, Suggestion};
+pub use decode::{Choice, Engine, Options, Segment, Suggestion};
 pub use habits::Habits;
 pub use model::Model;
 pub use person::Person;
