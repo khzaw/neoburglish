@@ -1,8 +1,8 @@
-//! What one person's own writing teaches, on their own device.
+//! What one person's own writing teaches.
 //!
 //! Everyone has their own code. A `Person` starts from everyone's habits and
 //! leans towards their own as they write. It keeps counts of how they spell
-//! each sound, and never the messages.
+//! each sound.
 
 use crate::decode::{Engine, Suggestion};
 use crate::habits::{Habits, Spellings};

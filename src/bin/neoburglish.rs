@@ -15,7 +15,7 @@ Usage: neoburglish [OPTION]... [COMMAND]
 
   --model FILE          default: data/model.bin
   --spelling FILE       a table made by `learn`; default: data/spelling.tsv
-  --person FILE         learn from what you type; FILE keeps counts, not text
+  --person FILE         learn from what you type, and keep it in FILE
   --hand-rules          spell by the hand-written rules instead
   --sure                show how sure the engine is of each word
   --no-spaces           don't put spaces between phrases
