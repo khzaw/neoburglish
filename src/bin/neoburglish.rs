@@ -12,6 +12,7 @@ Usage: neoburglish [OPTION]... [COMMAND]
   say TEXT...           show suggestions for TEXT
   eval FILE...          score against lines of <latin><tab><burmese>
       --misses          also list the lines that weren't the first choice
+      --least PERCENT   fail if fewer first choices than this are right
 
   --model FILE          default: data/model.bin
   --spelling FILE       a table made by `learn`; default: data/spelling.tsv
@@ -44,6 +45,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let path = value("--model")?.unwrap_or_else(|| "data/model.bin".to_owned());
     let spelling = value("--spelling")?;
     let person = value("--person")?;
+    let least: f64 = value("--least")?.map_or(Ok(0.0), |x| x.parse())?;
     let bytes = fs::read(&path).map_err(|e| {
         format!(
             "can't read {path}: {e}\nRun data/fetch.sh and build the model first; see README.md."
@@ -76,9 +78,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             show(&engine, &rest.join(" "), sure);
             Ok(())
         }
-        Some((c, rest)) if c == "eval" && !rest.is_empty() => {
-            rest.iter().try_for_each(|f| eval(&engine, f, misses))
-        }
+        Some((c, rest)) if c == "eval" && !rest.is_empty() => rest
+            .iter()
+            .try_for_each(|f| eval(&engine, f, misses, least)),
         _ => Err(USAGE.into()),
     }
 }
@@ -177,7 +179,20 @@ struct Outcome {
     millis: f64,
 }
 
-fn eval(engine: &Engine, file: &str, misses: bool) -> Result<(), Box<dyn Error>> {
+/// A text without its spaces and marks, and with one kind of digits. Those are
+/// up to the writer, so they don't make a reading wrong.
+fn letters(text: &str) -> String {
+    normalize(text)
+        .chars()
+        .filter(|c| !c.is_whitespace() && !"၊။,.?!…\u{200b}\u{200c}".contains(*c))
+        .map(|c| match c {
+            '၀'..='၉' => char::from(b'0' + (c as u32 - '၀' as u32) as u8),
+            _ => c.to_ascii_lowercase(),
+        })
+        .collect()
+}
+
+fn eval(engine: &Engine, file: &str, misses: bool, least: f64) -> Result<(), Box<dyn Error>> {
     let text = fs::read_to_string(file)?;
     let mut cases = Vec::new();
     for (i, line) in text.lines().enumerate() {
@@ -187,7 +202,7 @@ fn eval(engine: &Engine, file: &str, misses: bool) -> Result<(), Box<dyn Error>>
         let (latin, burmese) = line
             .split_once('\t')
             .ok_or_else(|| format!("{file}:{}: expected two columns", i + 1))?;
-        cases.push((latin, normalize(burmese).replace(' ', "")));
+        cases.push((latin, letters(burmese)));
     }
     if cases.is_empty() {
         return Err(format!("{file}: no test lines").into());
@@ -203,19 +218,17 @@ fn eval(engine: &Engine, file: &str, misses: bool) -> Result<(), Box<dyn Error>>
                             let t = Instant::now();
                             let found = engine.suggest(latin, 10);
                             let millis = t.elapsed().as_secs_f64() * 1e3;
-                            let letters: String = latin
+                            let typed: String = latin
                                 .chars()
                                 .filter(char::is_ascii_alphabetic)
                                 .collect::<String>()
                                 .to_lowercase();
                             Outcome {
                                 line: format!("{latin}\t{burmese}"),
-                                rank: found
-                                    .iter()
-                                    .position(|s| s.text.replace(' ', "") == *burmese),
+                                rank: found.iter().position(|s| letters(&s.text) == *burmese),
                                 // English words are spelled as they are.
                                 readable: burmese.contains(|c: char| c.is_ascii_alphabetic())
-                                    || engine.habits().explain(&letters, burmese).is_some(),
+                                    || engine.habits().explain(&typed, burmese).is_some(),
                                 first: found.first().map(|s| s.text.clone()).unwrap_or_default(),
                                 millis,
                             }
@@ -264,5 +277,9 @@ fn eval(engine: &Engine, file: &str, misses: bool) -> Result<(), Box<dyn Error>>
         ms[n / 2],
         ms[(n * 99 / 100).min(n - 1)]
     );
+    let first = 100.0 * within(1) as f64 / n as f64;
+    if first < least {
+        return Err(format!("{file}: {first:.1}% is less than {least}%").into());
+    }
     Ok(())
 }

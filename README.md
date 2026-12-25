@@ -120,8 +120,13 @@ cargo run --release -- eval --misses tests/data/phrases.tsv tests/data/mixed.tsv
 ```
 
 `tests/data` also has names of Burmese people and places, with Latin spellings
-chosen by other people. Use the `-dev` files to improve the engine. Keep the
-`-test` files for scoring only, so the score stays honest.
+chosen by other people. `python3 tests/data/make_chat.py` adds chat messages to
+`data/raw`, from the [myX corpus](data/myx/README.md). Use the `-dev` files to
+improve the engine. Keep the `-test` files for scoring only, so the score stays
+honest.
+
+`tests/score.sh` scores them all, and fails if the engine does worse than it did
+before. It runs on every push.
 
 ## Licence
 
