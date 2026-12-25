@@ -1,8 +1,10 @@
-"""Where writers put spaces, learned from Voice of America's Burmese news.
+"""What Voice of America's news teaches: where Burmese writers put spaces, and
+how common each English word is.
 
-  voa.py fetch                       download into data/raw (330 MB)
+  voa.py fetch                       download into data/raw (440 MB)
   voa.py spaces > data/spaces.tsv    how readily a space comes after and before
                                      each word; needs data/raw from fetch.sh
+  voa.py english > data/english.tsv  the most common English words
 
 VOA's articles are in the public domain. They come from Multilingual Open Text,
 https://github.com/bltlab/mot, a collection under CC BY 4.0.
@@ -19,8 +21,14 @@ from concurrent.futures import ProcessPoolExecutor
 
 from wikidata import RAW, split, tidy
 
-URL = "https://github.com/bltlab/mot/releases/download/v1.11/mya_burmese_voanews.tgz"
-SHA256 = "be8f184fea811c0a3f88a8a38266ab8afedba127f60eb24a8565f3444c17e3f8"
+URL = "https://github.com/bltlab/mot/releases/download/v1.11/"
+# The English is for people who are learning it, so it uses everyday words.
+BURMESE_NEWS = "mya_burmese_voanews.tgz"
+ENGLISH_NEWS = "eng_learningenglish_voanews.tgz"
+SHA256 = {
+    BURMESE_NEWS: "be8f184fea811c0a3f88a8a38266ab8afedba127f60eb24a8565f3444c17e3f8",
+    ENGLISH_NEWS: "be1ead183a10e59937f1d1d5ba7707495bfa8ccbe8d70594f7f2ba8665806bb8",
+}
 # Paragraphs left out, to score the table with.
 HELD_OUT = 3000
 # Rarer words count as any other word.
@@ -44,25 +52,30 @@ MARK = re.compile(r" ?[၊။][၊။ ]*(?=[\u1000-\u103f])")
 
 
 def fetch():
-    with urllib.request.urlopen(URL) as reply:
-        data = reply.read()
-    if hashlib.sha256(data).hexdigest() != SHA256:
-        sys.exit("the download has changed")
-    (RAW / "voa.tgz").write_bytes(data)
+    for name, wanted in SHA256.items():
+        with urllib.request.urlopen(URL + name) as reply:
+            data = reply.read()
+        if hashlib.sha256(data).hexdigest() != wanted:
+            sys.exit(f"{name} has changed")
+        (RAW / name).write_bytes(data)
+
+
+def articles(name):
+    """Every paragraph of a collection."""
+    with tarfile.open(RAW / name, "r|gz") as files:
+        for file in files:
+            if file.isfile() and "/article/" in file.name:
+                yield from json.load(files.extractfile(file)).get("paragraphs") or []
 
 
 def paragraphs():
     """Unicode paragraphs that are nearly all Burmese, in no special order."""
     found = set()
-    with tarfile.open(RAW / "voa.tgz", "r|gz") as files:
-        for file in files:
-            if not file.isfile() or "/article/" not in file.name:
-                continue
-            for text in json.load(files.extractfile(file)).get("paragraphs") or []:
-                text = tidy(" ".join(text.split()))
-                letters = len(re.findall(r"[\u1000-\u109f]", text))
-                if letters >= 40 and letters >= 0.7 * len(text) and not ZAWGYI.search(text):
-                    found.add(text)
+    for text in articles(BURMESE_NEWS):
+        text = tidy(" ".join(text.split()))
+        letters = len(re.findall(r"[\u1000-\u109f]", text))
+        if letters >= 40 and letters >= 0.7 * len(text) and not ZAWGYI.search(text):
+            found.add(text)
     return sorted(found, key=lambda t: hashlib.sha256(t.encode()).hexdigest())
 
 
@@ -157,11 +170,34 @@ def spaces():
             print(word, *(f"{x:g}" for x in weights), *["name"] * (word in names), sep="\t")
 
 
+# How many English words to list, and the ones that aren't English.
+ENGLISH_WORDS = 10000
+NOT_ENGLISH = {"kyat", "kyats"}
+# Words in lowercase, as those with a capital are often names, and I, I'm, I'll.
+ENGLISH = re.compile(r"(?<![\w'-])(?:[a-z]+|I)(?:'(?:t|m|d|re|ve|ll))?(?![\w'-])")
+
+
+def english():
+    words = collections.Counter()
+    for text in articles(ENGLISH_NEWS):
+        words.update(word.lower() for word in ENGLISH.findall(text.replace("\u2019", "'")))
+    total = sum(words.values())
+    for word in list(words):
+        if word in NOT_ENGLISH or (len(word) == 1 and word not in "ai"):
+            del words[word]
+    print("# How rare each English word is: <word><tab><-ln of its share of all words>")
+    print("# Counted by data/voa.py in Voice of America's Learning English (public domain).")
+    for word, n in sorted(words.most_common(ENGLISH_WORDS)):
+        print(f"{word}\t{-math.log(n / total):.1f}")
+
+
 if __name__ == "__main__":
     match sys.argv[1:]:
         case ["fetch"]:
             fetch()
         case ["spaces"]:
             spaces()
+        case ["english"]:
+            english()
         case _:
             sys.exit(__doc__)

@@ -7,6 +7,7 @@
 
 mod certainty;
 pub mod decode;
+pub mod english;
 pub mod habits;
 pub mod learn;
 pub mod model;
@@ -17,7 +18,7 @@ pub mod sound;
 pub mod spaces;
 pub mod spelling;
 
-pub use decode::{Choice, Engine, Options, Segment, Suggestion};
+pub use decode::{Choice, Engine, IN_ENGLISH, Options, Segment, Suggestion};
 pub use habits::Habits;
 pub use model::Model;
 pub use person::Person;

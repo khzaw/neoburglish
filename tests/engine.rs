@@ -1,7 +1,7 @@
 //! End-to-end behaviour on a tiny hand-made model, so no download is needed.
 
 use neoburglish::{
-    Choice, Engine, Habits, Model, Options, Person, Segment, Suggestion, model::Word,
+    Choice, Engine, Habits, IN_ENGLISH, Model, Options, Person, Segment, Suggestion, model::Word,
     normalize::normalize, sound,
 };
 
@@ -347,4 +347,98 @@ fn a_typed_word_can_be_kept_in_latin() {
         engine.suggest_around(input, &[wrong], 3),
         engine.suggest(input, 3)
     );
+}
+
+#[test]
+fn english_words_stay_in_english() {
+    let engine = Engine::new(model());
+    let read = |input| engine.suggest(input, 1)[0].text.clone();
+    for (input, wanted) in [
+        ("meeting", "meeting"),
+        ("nay kaung lar bro", "နေကောင်းလား bro"),
+        ("see you at the office", "see you at the office"),
+        ("Don't worry. It’s OK", "Don't worry. It’s ok"),
+        ("i'm kaung par", "i'm ကောင်းပါ"),
+        ("'nay' kaung", "'နေ' ကောင်း"),
+    ] {
+        assert_eq!(read(input), wanted);
+    }
+    let best = &engine.suggest("don’t kaung", 1)[0];
+    assert_eq!(best.segments[0].source, 0.."don’t".len());
+}
+
+/// The model with a borrowed word in it, which has a spelling of its own.
+fn with_photo() -> Model {
+    let mut model = model();
+    let text = normalize("ဖိုတို");
+    let at = model.words.partition_point(|w| w.text < text);
+    let (logp, rest) = (-9.0, -1.0);
+    model.words.insert(at, Word { text, logp, rest });
+    let moved = |id: &mut u32| *id += u32::from(*id >= at as u32);
+    for (a, b, _) in &mut model.pairs {
+        moved(a);
+        moved(b);
+    }
+    model.customary.iter_mut().for_each(|(_, id)| moved(id));
+    model.customary.push(("photo".into(), at as u32));
+    model
+}
+
+#[test]
+fn a_borrowed_word_can_be_written_both_ways() {
+    let mut engine = Engine::new(with_photo());
+    let photo = normalize("ဖိုတို");
+    for input in ["photo", "photo kaung", "nay photo"] {
+        let found = engine.suggest(input, 2);
+        let has = |text: &str| {
+            (found.iter()).any(|s| s.segments.iter().any(|segment| segment.text == text))
+        };
+        assert!(has("photo") && has(&photo), "{input}: {found:?}");
+        // Neither is wrong, so there is nothing to be unsure of.
+        let (best, sure) = engine.check(input).unwrap();
+        let at = (best.segments.iter()).position(|s| s.text == "photo" || s.text == photo);
+        assert!(sure[at.unwrap()] > 0.9, "{input}: {sure:?}");
+    }
+    // The latest choice holds after any word.
+    let choice = |before: &str, text: &str| Choice {
+        before: before.to_owned(),
+        latin: "photo".to_owned(),
+        text: text.to_owned(),
+    };
+    let mut choices = Vec::new();
+    for (before, text) in [("", &*photo), ("သား", "photo"), (IN_ENGLISH, &photo)] {
+        choices.push(choice(before, text));
+        engine.set_choices(&choices);
+        for input in ["photo", "nay photo", "thar photo", "meeting photo kaung"] {
+            let best = &engine.suggest(input, 1)[0];
+            assert!(best.text.contains(text), "{input}: {}", best.text);
+        }
+    }
+}
+
+#[test]
+fn a_word_left_in_english_depends_on_the_words_around_it() {
+    let mut engine = Engine::new(model());
+    let read = |engine: &Engine, input| engine.suggest(input, 1)[0].text.clone();
+    let choice = |before: &str, latin: &str, text: &str| Choice {
+        before: before.to_owned(),
+        latin: latin.to_owned(),
+        text: text.to_owned(),
+    };
+    // "bar" is an English word too, and "lar" is not.
+    assert_eq!(read(&engine, "kaung bar"), "ကောင်းပါ");
+    engine.set_choices(&[choice("သား", "bar", "bar"), choice("သား", "lar", "lar")]);
+    assert_eq!(read(&engine, "thar bar"), "သား bar");
+    assert_eq!(read(&engine, "kaung bar"), "ကောင်းပါ");
+    assert_eq!(read(&engine, "nay kaung lar"), "နေကောင်း lar");
+    // It is a word of its own only.
+    assert_eq!(read(&engine, "naykaunglar"), "နေကောင်းလား");
+    // A later choice takes it back, and holds after the same word.
+    engine.set_choices(&[choice("သား", "lar", "lar"), choice("ကောင်း", "lar", "လာ")]);
+    assert_eq!(read(&engine, "nay kaung lar"), "နေကောင်းလာ");
+    assert_eq!(read(&engine, "thar lar"), "သား lar");
+    // After an English word is not the same as after nothing.
+    engine.set_choices(&[choice(IN_ENGLISH, "lar", "လာ")]);
+    assert_eq!(read(&engine, "meeting lar"), "meeting လာ");
+    assert_eq!(read(&engine, "nay kaung lar"), "နေကောင်းလား");
 }

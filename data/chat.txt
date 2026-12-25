@@ -1,0 +1,37 @@
+# English words of chats, phones and work that news hardly uses.
+# One or more on each line, in lowercase.
+
+# Short forms
+asap atm bday bf brb btw ceo cv diy dm fb ffs fyi gf gg gm gn hbd idc idk ig ikr
+imo irl jk lmao lmk lol nvm ofc omg omw otp pc pdf pls plz pov qr rip rn sms tbh
+thx tmr tv ty url usb vip vpn wfh wtf
+
+# Without the apostrophe
+arent cant couldnt didnt doesnt dont hasnt havent isnt ive shouldnt thats theyre
+wasnt whats wont wouldnt youre
+
+# Talking
+aww babe bestie bro cringe cutie damn dude goodnight gonna gotta guys hey hmm lunch
+mom nope oops sis sup vibe vibes wanna whatever wow yay yeah yep yup
+
+# Phones and the internet
+airpods android app apps bluetooth captcha charger chatgpt chrome discord emoji
+facebook gif github gmail google grab hashtag hotspot icloud inbox instagram
+iphone ipad kpay laptop linkedin login logout macbook messenger netflix offline
+online password photoshop playlist podcast powerbank reels repost screenshot
+selfie signup spam spotify sticker telegram tiktok twitter unfollow unfriend
+upload username viber viral vlog webcam whatsapp wifi youtube zoom
+
+# Work and school
+admin agenda api assignment backend backup bug bugs cc checklist css database demo
+deploy desktop dev docker docs download draft excel feedback freelance frontend
+hr html internship intro invoice java javascript kubernetes linux meeting overtime
+portfolio postpone powerpoint ppt presentation prod programmer python remote reschedule
+reset resume resign screenshots semester server sql staging startup sync template
+timeline tuition tutorial update updates workshop
+
+# Shopping, food and going out
+airbnb barbecue bbq birthday booking brunch burger buffet cafe cappuccino checkout
+cod couple coupon dating delivery discount espresso gym hangout hotpot ktv latte
+milkshake movie noodles outfit parcel pizza promo refund selfies skincare spa
+sushi takeaway voucher

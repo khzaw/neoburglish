@@ -213,7 +213,9 @@ fn eval(engine: &Engine, file: &str, misses: bool) -> Result<(), Box<dyn Error>>
                                 rank: found
                                     .iter()
                                     .position(|s| s.text.replace(' ', "") == *burmese),
-                                readable: engine.habits().explain(&letters, burmese).is_some(),
+                                // English words are spelled as they are.
+                                readable: burmese.contains(|c: char| c.is_ascii_alphabetic())
+                                    || engine.habits().explain(&letters, burmese).is_some(),
                                 first: found.first().map(|s| s.text.clone()).unwrap_or_default(),
                                 millis,
                             }

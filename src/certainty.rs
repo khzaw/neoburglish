@@ -130,7 +130,7 @@ impl Engine {
         let text = |p: &Path| -> String {
             p.iter()
                 .filter(|x| x.0 >= from && x.1 <= to)
-                .map(|x| self.text(x.2, &run.letters[x.0..x.1]))
+                .map(|x| self.said(x.2, &run.letters[x.0..x.1]))
                 .collect()
         };
         text(a) == text(b)

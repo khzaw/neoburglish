@@ -5,13 +5,14 @@
 //! partial sentences. Nothing is committed until the whole input is read, so an
 //! early wrong split can't block a better one.
 
+use crate::english::{self, English};
 use crate::habits::Habits;
 use crate::model::{EDGE, Model, Word};
 use crate::slips;
 use crate::sound::{self, Ending, Onset, Sound};
 use crate::spaces::Spaces;
 use crate::spelling::{Cost, SHRINK};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ops::Range;
 
 /// Partial sentences kept at each position.
@@ -43,8 +44,18 @@ const CUSTOMARY: f32 = 3.0;
 const CHOSEN: f32 = -1.0;
 /// Cost of a space in the middle of a word, as in "min ga lar par".
 const INNER_SPACE: f32 = 0.3;
-/// Cost of leaving a Latin word as typed: fixed part and per letter.
+/// Most that leaving a word as typed may cost: fixed part and per letter.
 const KEEP_LATIN: (f32, f32) = (14.0, 1.5);
+/// Cost of leaving an English word as typed, on top of how rare it is. Most
+/// words of a message are Burmese.
+const SWITCH: Cost = 4.0;
+/// Advantage of an English word right after another one.
+const STAY: f32 = 5.0;
+/// Taken off the cost of an English word that the writer has left as typed
+/// somewhere else.
+const KEPT: Cost = 2.0;
+/// Cost of writing a borrowed word in Burmese, on top of leaving it in English.
+const BORROW: Cost = 1.5;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
@@ -77,12 +88,17 @@ pub struct Segment {
 /// A word that the writer chose over the engine's own reading.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
-    /// The Burmese word before it, or empty if there was none.
+    /// The Burmese word before it, `IN_ENGLISH` if that one was left as typed, or
+    /// empty if there was none.
     pub before: String,
     /// What was typed for it, in lowercase letters only.
     pub latin: String,
+    /// The Burmese word, or anything in Latin letters to leave it as typed.
     pub text: String,
 }
+
+/// Stands for any word left in English before a `Choice`.
+pub const IN_ENGLISH: &str = "en";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Suggestion {
@@ -99,6 +115,17 @@ pub(crate) enum Token {
     /// An entry of `Engine::chosen`.
     Chosen(u32),
     Latin,
+}
+
+/// What the writer has chosen for some letters.
+struct Chosen {
+    token: Token,
+    /// The words before it when it was chosen.
+    after: Vec<String>,
+    /// Whether it holds after any other word too.
+    always: bool,
+    /// What it costs where it doesn't hold.
+    cost: Cost,
 }
 
 /// One way to read the letters from some position up to `end` as a sound.
@@ -166,8 +193,10 @@ pub struct Engine {
     /// Word -> where its pairs start in `model.pairs`.
     pairs_from: Vec<u32>,
     customary: HashMap<String, Vec<u32>>,
-    /// The words that the writer has chosen, and what each was chosen after.
-    chosen: Vec<(Token, Vec<String>)>,
+    english: English,
+    /// English word -> how it is written in Burmese, which is as good.
+    borrowed: HashMap<String, Vec<u32>>,
+    chosen: Vec<Chosen>,
     /// Latin spelling -> the words in `chosen` that were typed that way.
     chosen_for: HashMap<String, Vec<u32>>,
     /// Letters in the longest spelling in `customary` and `chosen_for`.
@@ -226,9 +255,18 @@ impl Engine {
             *text = sound::display(text);
         }
 
+        let english = English::listed();
         let mut customary: HashMap<String, Vec<u32>> = HashMap::new();
+        let mut borrowed: HashMap<String, Vec<u32>> = HashMap::new();
         for (latin, id) in &model.customary {
-            customary.entry(latin.clone()).or_default().push(*id);
+            let is_borrowed =
+                english.cost(latin).is_some() && !is_latin(&model.words[*id as usize].text);
+            let list = if is_borrowed {
+                &mut borrowed
+            } else {
+                &mut customary
+            };
+            list.entry(latin.clone()).or_default().push(*id);
         }
         let mut pairs_from = vec![0u32; model.words.len() + 1];
         for &(first, _, _) in &model.pairs {
@@ -248,6 +286,8 @@ impl Engine {
             syllables,
             pairs_from,
             customary,
+            english,
+            borrowed,
             chosen: Vec::new(),
             chosen_for: HashMap::new(),
             longest: 0,
@@ -291,9 +331,13 @@ impl Engine {
         self.habits = habits;
     }
 
-    /// Changes which words the writer is known to have chosen. The engine then
-    /// reads the same letters that way after the same word, and more readily
-    /// anywhere else.
+    /// Changes which words the writer is known to have chosen, latest last. The
+    /// engine then reads the same letters that way after the same word, and more
+    /// readily anywhere else.
+    ///
+    /// Some hold everywhere, until a later choice: whether a borrowed word is
+    /// written in English or in Burmese, as it means the same, and leaving a word
+    /// as typed that isn't English, as it is probably a name.
     pub fn set_choices(&mut self, choices: &[Choice]) {
         let mut tokens: HashMap<&str, Vec<Token>> =
             choices.iter().map(|c| (c.text.as_str(), vec![])).collect();
@@ -310,15 +354,42 @@ impl Engine {
         }
         self.chosen.clear();
         self.chosen_for.clear();
-        for choice in choices {
+        let mut settled: HashSet<&str> = HashSet::new();
+        for choice in choices.iter().rev() {
+            let latin = choice.latin.as_str();
+            let as_typed = is_latin(&choice.text);
+            let is_latest = !self.chosen_for.contains_key(latin);
+            let always = if let Some(words) = self.borrowed.get(latin) {
+                let is_it = |&w: &u32| self.model.words[w as usize].text == choice.text;
+                as_typed || words.iter().any(is_it)
+            } else {
+                as_typed && is_latest && self.english.cost(latin).is_none()
+            };
+            if always && !settled.insert(latin) {
+                continue;
+            }
+            let cost = match as_typed {
+                true => self.latin_cost(latin) - KEPT,
+                false => 0.0,
+            };
             let known = self.chosen_for.entry(choice.latin.clone()).or_default();
-            for &token in &tokens[choice.text.as_str()] {
-                let same = known.iter().find(|&&i| self.chosen[i as usize].0 == token);
-                if let Some(&i) = same {
-                    self.chosen[i as usize].1.push(choice.before.clone());
+            let found = if as_typed {
+                &vec![Token::Latin]
+            } else {
+                &tokens[choice.text.as_str()]
+            };
+            for &token in found {
+                let same = |&&i: &&u32| self.chosen[i as usize].token == token;
+                if let Some(&i) = known.iter().find(same) {
+                    self.chosen[i as usize].after.push(choice.before.clone());
                 } else {
                     known.push(self.chosen.len() as u32);
-                    self.chosen.push((token, vec![choice.before.clone()]));
+                    self.chosen.push(Chosen {
+                        token,
+                        after: vec![choice.before.clone()],
+                        always,
+                        cost,
+                    });
                 }
             }
         }
@@ -449,7 +520,9 @@ impl Engine {
         }
         let n = letters.len();
         // Whether a space comes just before each letter.
-        let spaced: Vec<bool> = (0..n).map(|i| i > 0 && at[i] != at[i - 1] + 1).collect();
+        let spaced: Vec<bool> = (at.iter())
+            .map(|&i| i > run.start && input.as_bytes()[i - 1] == b' ')
+            .collect();
         let word_end = |i: usize| (i + 1..n).find(|&j| spaced[j]).unwrap_or(n);
 
         let word_ends: Vec<usize> = (0..n).map(word_end).collect();
@@ -474,7 +547,9 @@ impl Engine {
                 Some(arcs) => arcs.clone(),
                 None => {
                     let stop = fixed_arcs.range(i..).next().map_or(n, |x| *x.0);
-                    let mut arcs = self.arcs(&letters, i, &matches, &spaced, word_ends[i]);
+                    let end = word_ends[i];
+                    let typed = &input[at[i]..=at[end - 1]];
+                    let mut arcs = self.arcs(&letters, i, &matches, &spaced, (end, typed));
                     arcs.retain(|a| a.end <= stop);
                     arcs
                 }
@@ -551,7 +626,7 @@ impl Engine {
                         .map(|(i, _)| Token::Syllable(i)),
                 );
             }
-            if tokens.is_empty() && word.text.is_ascii() {
+            if tokens.is_empty() && is_latin(&word.text) {
                 tokens.push(Token::Latin);
             }
             let arcs: Vec<Arc> = tokens
@@ -651,14 +726,14 @@ impl Engine {
     }
 
     /// Everything that can start at `start`: words, loose syllables, or the
-    /// Latin word left as it is.
+    /// Latin word left as it is. `latin` is where that ends and what was typed.
     fn arcs(
         &self,
         letters: &str,
         start: usize,
         matches: &[Vec<Match>],
         spaced: &[bool],
-        latin_end: usize,
+        latin: (usize, &str),
     ) -> Vec<Arc> {
         let mut out: Vec<Arc> = Vec::new();
         for m in &matches[start] {
@@ -670,6 +745,7 @@ impl Engine {
                 });
             }
         }
+        let whole = start == 0 || spaced[start];
         if self.options.language_data {
             self.words(start, matches, spaced, &mut out);
             for end in start + 1..=letters.len().min(start + self.longest) {
@@ -682,17 +758,19 @@ impl Engine {
                 }));
                 // However odd the spelling, it is how this writer spells it.
                 let words = self.chosen_for.get(&letters[start..end]);
-                out.extend(words.into_iter().flatten().map(|&i| Arc {
+                let is_word = whole && end == latin.0;
+                let fits = |&&i: &&u32| is_word || self.plain(Token::Chosen(i)) != Token::Latin;
+                out.extend(words.into_iter().flatten().filter(fits).map(|&i| Arc {
                     token: Token::Chosen(i),
                     end,
                     cost: gaps,
                 }));
             }
-            if start == 0 || spaced[start] {
+            if whole {
                 out.push(Arc {
                     token: Token::Latin,
-                    end: latin_end,
-                    cost: KEEP_LATIN.0 + KEEP_LATIN.1 * (latin_end - start) as f32,
+                    end: latin.0,
+                    cost: self.latin_cost(latin.1),
                 });
             }
         }
@@ -713,7 +791,31 @@ impl Engine {
             out.sort_by(|a, b| key(a).total_cmp(&key(b)));
             out.truncate(ARCS);
         }
+        if self.options.language_data && whole {
+            let borrowed = self.borrowed.get(&letters[start..latin.0]);
+            for token in borrowed.into_iter().flatten().map(|&w| Token::Word(w)) {
+                let cost = self.latin_cost(latin.1) + BORROW + self.language_score(None, token);
+                match out
+                    .iter_mut()
+                    .find(|a| (a.token, a.end) == (token, latin.0))
+                {
+                    Some(arc) => arc.cost = arc.cost.min(cost),
+                    None => out.push(Arc {
+                        token,
+                        end: latin.0,
+                        cost,
+                    }),
+                }
+            }
+        }
         out
+    }
+
+    /// Cost of leaving a word as typed.
+    fn latin_cost(&self, word: &str) -> Cost {
+        let most = KEEP_LATIN.0 + KEEP_LATIN.1 * word.len() as Cost;
+        let english = self.english.cost(word);
+        english.map_or(most, |rare| most.min(SWITCH + rare))
     }
 
     /// Follows the sounds from `start` through the trie of known words.
@@ -784,13 +886,22 @@ impl Engine {
         }
         let prev = prev.map(|t| self.plain(t));
         match token {
+            Token::Latin if prev == Some(Token::Latin) => STAY,
             Token::Latin => 0.0,
             Token::Chosen(i) => {
-                let (token, after) = &self.chosen[i as usize];
-                let score = self.language_score(prev, *token);
-                let before = prev.map_or("", |t| self.text(t, ""));
-                let again = after.iter().any(|x| x == before);
-                if again { score.max(CHOSEN) } else { score }
+                let chosen = &self.chosen[i as usize];
+                let score = self.language_score(prev, chosen.token) - chosen.cost;
+                let before = match prev.map(|t| self.text(t, IN_ENGLISH)) {
+                    Some(text) if is_latin(text) => IN_ENGLISH,
+                    text => text.unwrap_or_default(),
+                };
+                if chosen.after.iter().any(|x| x == before) {
+                    score.max(CHOSEN)
+                } else if chosen.always {
+                    score.max(2.0 * CHOSEN)
+                } else {
+                    score
+                }
             }
             Token::Syllable(s) => WORDS * (self.model.syllables[s as usize].1 - UNKNOWN),
             Token::Word(w) => match prev {
@@ -824,17 +935,27 @@ impl Engine {
     /// The entry in the language data for a word that was chosen.
     fn plain(&self, token: Token) -> Token {
         match token {
-            Token::Chosen(i) => self.chosen[i as usize].0,
+            Token::Chosen(i) => self.chosen[i as usize].token,
             other => other,
         }
     }
 
     pub(crate) fn text<'a>(&'a self, token: Token, latin: &'a str) -> &'a str {
         match token {
-            Token::Chosen(i) => self.text(self.chosen[i as usize].0, latin),
+            Token::Chosen(i) => self.text(self.chosen[i as usize].token, latin),
             Token::Word(w) => &self.model.words[w as usize].text,
             Token::Syllable(s) => &self.model.syllables[s as usize].0,
             Token::Latin => latin,
+        }
+    }
+
+    /// The text of a word, or its letters if it is a borrowed word in Burmese:
+    /// both ways to write that are right.
+    pub(crate) fn said<'a>(&'a self, token: Token, latin: &'a str) -> &'a str {
+        let borrowed = self.borrowed.get(latin);
+        match self.plain(token) {
+            Token::Word(w) if borrowed.is_some_and(|words| words.contains(&w)) => latin,
+            _ => self.text(token, latin),
         }
     }
 
@@ -876,7 +997,7 @@ impl Engine {
             if let (Some(before), Some(last)) = (before, segments.last()) {
                 let last: &Segment = last;
                 // Latin words keep the spaces around them.
-                let space = if last.text.is_ascii() || word.is_ascii() {
+                let space = if is_latin(&last.text) || is_latin(&word) {
                     last.source.end != source.start
                 } else {
                     self.spaced(before, token)
@@ -895,6 +1016,11 @@ impl Engine {
             score: last.score,
         }
     }
+}
+
+/// Whether a word is in Latin letters.
+fn is_latin(word: &str) -> bool {
+    word.starts_with(|c: char| c.is_ascii_alphabetic())
 }
 
 /// Whether two readings differ only in their spaces.
@@ -945,6 +1071,8 @@ pub(crate) fn chunks(input: &str) -> Vec<Range<usize>> {
                 } else if bytes[i] == b' ' && bytes.get(i + 1).is_some_and(u8::is_ascii_alphabetic)
                 {
                     i += 2;
+                } else if let Some(n) = english::apostrophe(&input[i..]) {
+                    i += n;
                 } else {
                     break;
                 }
